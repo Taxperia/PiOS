@@ -118,6 +118,8 @@ class Handler(BaseHTTPRequestHandler):
     def common_headers(self):
         self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY')
         self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('Cross-Origin-Opener-Policy','same-origin'); self.send_header('Cross-Origin-Resource-Policy','same-origin')
+        self.send_header('Permissions-Policy','camera=(), microphone=(), geolocation=(), usb=(), serial=(), bluetooth=(), payment=()')
         self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
     def session(self):
         session = self.server.sessions.get(self.headers.get('Cookie',''))

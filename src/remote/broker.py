@@ -22,6 +22,12 @@ SESSION_IDLE_SECONDS=20*60
 SESSION_MAX_SECONDS=8*3600
 
 
+def session_active(session, now=None):
+    """Both the idle deadline and the absolute 8-hour limit must still hold."""
+    now = time.monotonic() if now is None else now
+    return session is not None and session[1] > now and session[3] > now
+
+
 def canonical_username(value):
     if not isinstance(value,str) or not value.isascii():return None
     value=value.strip().lower()
@@ -170,7 +176,7 @@ class Broker:
     def login(self, username, password, setup=False):
         with self.lock:
             now = time.monotonic(); self.failures = [t for t in self.failures if now-t < 60]
-            self.sessions = {key: value for key, value in self.sessions.items() if value[1] > now}
+            self.sessions = {key: value for key, value in self.sessions.items() if session_active(value, now)}
             self.capture_errors = {key:value for key,value in self.capture_errors.items() if key in self.sessions}
             if len(self.failures) >= 8 or len(self.sessions) >= 32: raise PermissionError('Too many attempts; retry in a minute')
             self.failures.append(now)
@@ -192,7 +198,7 @@ class Broker:
         if not isinstance(token,str): raise PermissionError('Sign in again')
         with self.lock:
             now=time.monotonic(); session=self.sessions.get(token)
-            if session is None or session[1]<=now or session[3]<=now: raise PermissionError('Sign in again')
+            if not session_active(session, now): raise PermissionError('Sign in again')
             if session[2]=='setup':
                 if self.paths.complete or not self.paths.provision.is_file(): raise PermissionError('Setup is complete')
             elif not self.paths.complete or not self.paths.enabled: raise PermissionError('Desktop access is disabled')
@@ -200,7 +206,7 @@ class Broker:
     def connect(self, token):
         if not isinstance(token, str): raise ValueError('Invalid session token')
         with self.lock: session = self.sessions.get(token)
-        if session is None or session[1] <= time.monotonic(): raise PermissionError('Sign in again')
+        if not session_active(session): raise PermissionError('Sign in again')
         if session[2] == 'setup':
             if self.paths.complete or not self.paths.provision.is_file(): raise PermissionError('Setup is complete')
             try:
@@ -226,7 +232,7 @@ class Broker:
     def diagnostics(self, token):
         if not isinstance(token, str): raise PermissionError('Sign in again')
         with self.lock: session = self.sessions.get(token)
-        if session is None or session[1] <= time.monotonic() or session[2] != 'setup':
+        if not session_active(session) or session[2] != 'setup':
             raise PermissionError('Setup diagnostics require a setup session')
         if self.paths.complete or not self.paths.provision.is_file(): raise PermissionError('Setup is complete')
         report = setup_diagnostics(session[0])

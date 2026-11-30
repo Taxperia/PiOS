@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import struct
 import tempfile
@@ -79,11 +80,37 @@ class ImageToolsTests(unittest.TestCase):
             self.assertFalse((root/'var/lib/dbus/machine-id').exists()); self.assertFalse((root/'var/lib/systemd/random-seed').exists())
             self.assertEqual(list((root/'etc/ssh').glob('ssh_host_*')), []); self.assertEqual(keep.read_text(), 'keep-config')
             self.assertIn('enable fidan-ssh-hostkeys.service', log.read_text())
+            self.assertIn('enable fidan-firewall.service', log.read_text())
             self.assertIn('mask getty@tty1.service', log.read_text())
             (root/'boot/firmware/initramfs_2712').unlink()
             rejected=subprocess.run(['sh', str(ROOT/'image/bdebstrap/cleanup-fidan'), str(root)], env=env, capture_output=True, text=True)
             self.assertNotEqual(rejected.returncode,0)
             self.assertIn('Missing Pi 5 initramfs',rejected.stderr)
+    def test_hardening_defaults_are_installed_and_well_formed(self):
+        firewall=(ROOT/'data/firewall/fidan-firewall.nft').read_text()
+        self.assertIn('policy drop;',firewall)
+        # Only inbound traffic is filtered; the setup AP depends on forwarding.
+        self.assertNotIn('hook forward',firewall); self.assertNotIn('hook output',firewall)
+        if shutil.which('nft'):
+            check=subprocess.run(['nft','-c','-f',str(ROOT/'data/firewall/fidan-firewall.nft')],capture_output=True,text=True)
+            if 'Operation not permitted' not in check.stderr: self.assertEqual(check.returncode,0,check.stderr)
+        sysctl={}
+        for line in (ROOT/'data/sysctl/90-fidan-hardening.conf').read_text().splitlines():
+            if line.strip() and not line.startswith('#'):
+                key,value=(part.strip() for part in line.split('=',1)); sysctl[key.lstrip('-')]=value
+        for key,value in {'kernel.kptr_restrict':'2','kernel.unprivileged_bpf_disabled':'1','net.ipv4.conf.all.accept_redirects':'0','net.ipv4.tcp_syncookies':'1'}.items():
+            self.assertEqual(sysctl[key],value)
+        # Forwarding must stay under NetworkManager's control for the setup AP.
+        self.assertFalse([key for key in sysctl if key.endswith('forwarding') or key.endswith('ip_forward')])
+        ssh=dict(line.split(None,1) for line in (ROOT/'data/ssh/00-fidan.conf').read_text().splitlines() if line and not line.startswith('#'))
+        self.assertEqual(ssh['PermitRootLogin'],'no'); self.assertEqual(ssh['AllowTcpForwarding'],'local')
+        self.assertEqual(ssh['PermitTunnel'],'no'); self.assertEqual(ssh['AllowAgentForwarding'],'no')
+        install=(ROOT/'packaging/debian/fidan-session.install').read_text()
+        for path in ('usr/lib/systemd/system/fidan-firewall.service','usr/share/fidan/firewall','usr/lib/sysctl.d/90-fidan-hardening.conf'):
+            self.assertIn(path,install)
+        gateway=(ROOT/'data/systemd/system/fidan-gateway.service').read_text()
+        for setting in ('PrivateDevices=yes','ProtectKernelTunables=yes','RestrictNamespaces=yes','SystemCallFilter=@system-service'):
+            self.assertIn(setting,gateway)
     def test_versions_and_arm64_package_set_are_consistent(self):
         packages,version=build.expected_packages()
         self.assertIn('fidan-remote_'+version+'_all.deb',packages)

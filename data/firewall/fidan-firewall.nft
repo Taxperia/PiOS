@@ -1,0 +1,40 @@
+#!/usr/sbin/nft -f
+# SPDX-License-Identifier: GPL-3.0-or-later
+# PiOS inbound firewall. Only this table is replaced; NetworkManager's own
+# shared-connection table and Flatpak/container tables stay untouched.
+# Outgoing traffic and forwarding (the setup Wi-Fi access point) are not filtered.
+table inet fidan_firewall
+delete table inet fidan_firewall
+
+table inet fidan_firewall {
+    chain input {
+        type filter hook input priority filter; policy drop;
+
+        iif "lo" accept
+        ct state invalid drop
+        ct state established,related accept
+
+        # IPv6 needs neighbour discovery and router advertisements to work.
+        meta l4proto ipv6-icmp accept
+        meta l4proto icmp icmp type { echo-request, destination-unreachable, time-exceeded, parameter-problem } limit rate 20/second accept
+
+        # DHCP client replies, DHCPv6 and mDNS (fidan.local).
+        udp dport 68 accept
+        ip6 saddr fe80::/10 udp dport 546 accept
+        udp dport 5353 ip daddr 224.0.0.251 accept
+        udp dport 5353 ip6 daddr ff02::fb accept
+
+        # The setup access point serves DHCP and DNS only on its own subnet.
+        udp dport 67 accept
+        ip saddr 192.168.50.0/24 meta l4proto { tcp, udp } th dport 53 accept
+
+        # Services that are off by default; they answer only after the owner opts in.
+        # SSH (fidan-ssh on) and the local HTTPS setup/browser desktop. sshd itself
+        # throttles repeated failures per source (PerSourcePenalties, MaxStartups).
+        tcp dport { 22, 443 } accept
+
+        # Reject the rest from local networks quickly; silently drop everything else.
+        ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } meta l4proto tcp reject with tcp reset
+        ip6 saddr fe80::/10 meta l4proto tcp reject with tcp reset
+    }
+}

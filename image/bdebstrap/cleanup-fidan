@@ -26,6 +26,8 @@ chroot "$target_root" systemctl disable systemd-networkd.service systemd-network
 chroot "$target_root" systemctl mask getty@tty1.service
 chroot "$target_root" systemctl enable NetworkManager.service avahi-daemon.service bluetooth.service
 chroot "$target_root" systemctl enable fidan-ssh-hostkeys.service
+# Default-deny inbound firewall; opt-in services (SSH, HTTPS setup) stay reachable.
+chroot "$target_root" systemctl enable fidan-firewall.service
 chroot "$target_root" systemctl enable fidan-grow-root.service
 chroot "$target_root" systemctl enable fidan-firstbootd.service fidan-firstboot-session.service
 chroot "$target_root" systemctl enable fidan-remote-bootstrap.service fidan-gateway.service fidan-remote-broker.service
