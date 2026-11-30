@@ -101,6 +101,9 @@ install(FILES data/systemd/system/fidan-grow-root.service DESTINATION lib/system
 install(FILES data/ssh/00-fidan.conf DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/ssh/sshd_config.d)
 install(FILES data/ssh/10-fidan-hostkeys.conf DESTINATION lib/systemd/system/ssh.service.d)
 install(FILES data/systemd/system/fidan-ssh-hostkeys.service DESTINATION lib/systemd/system)
+install(FILES data/systemd/system/fidan-firewall.service DESTINATION lib/systemd/system)
+install(FILES data/firewall/fidan-firewall.nft DESTINATION ${CMAKE_INSTALL_DATADIR}/fidan/firewall)
+install(FILES data/sysctl/90-fidan-hardening.conf DESTINATION lib/sysctl.d)
 install(PROGRAMS scripts/fidan-input DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS scripts/fidan-shellctl scripts/fidan-workspace scripts/fidan-lock scripts/fidan-screenshot scripts/fidan-display-restore scripts/fidan-night-light
     DESTINATION ${CMAKE_INSTALL_BINDIR}

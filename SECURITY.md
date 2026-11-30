@@ -20,4 +20,10 @@ The sensitive trust boundaries are:
   generated on the target device. Root SSH login and empty passwords are denied.
 - Optional RDP uses a loopback-only TLS listener through an authenticated SSH
   tunnel, a regular-account group allowlist and one bounded Xorg session.
+- an inbound nftables firewall (`fidan-firewall.service`) drops unsolicited
+  traffic by default, and kernel/network sysctl hardening ships in the image.
+  See [system hardening](docs/security-hardening.md).
 
+No audit can prove the absence of unknown (zero-day) vulnerabilities. The
+project reduces their impact with least privilege, sandboxed services, signed
+updates and services that are off until the owner enables them.

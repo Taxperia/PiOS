@@ -205,12 +205,29 @@ class BrokerTests(unittest.TestCase):
         instance.logout(token)
         with self.assertRaises(PermissionError): instance.connect(token)
         with self.assertRaises(ValueError): instance.connect({})
-        token=instance.login('maker','secret');instance.sessions[token]=(1000,0,'desktop')
+        token=instance.login('maker','secret');instance.sessions[token]=(1000,0,'desktop',0)
         with self.assertRaises(PermissionError): instance.connect(token)
         for _ in range(8):
             try: instance.login('maker','wrong')
             except PermissionError: pass
         with self.assertRaises(PermissionError): instance.login('maker','secret')
+    def test_connect_and_diagnostics_enforce_absolute_session_limit(self):
+        calls=[]
+        instance=broker.Broker(lambda *_:1000,calls.append,paths=self.paths)
+        with patch.object(broker.time,'monotonic',return_value=100) as clock:
+            token=instance.login('maker','secret');uid,idle,role,ceiling=instance.sessions[token]
+            # A stale idle deadline beyond the 8-hour ceiling must never extend a session.
+            instance.sessions[token]=(uid,ceiling+600,role,ceiling)
+            clock.return_value=ceiling-1;instance.connect(token);self.assertEqual(calls,[1000])
+            clock.return_value=ceiling
+            with self.assertRaises(PermissionError):instance.connect(token)
+            self.assertEqual(calls,[1000])
+        self.setup_credentials()
+        instance=broker.Broker(lambda *_:None,lambda *_:None,paths=self.paths,setup_account=lambda:SimpleNamespace(pw_name='fidan-setup',pw_uid=999))
+        with patch.object(broker.time,'monotonic',return_value=100) as clock:
+            token=instance.login(None,'setup-password-123',setup=True);uid,idle,role,ceiling=instance.sessions[token]
+            instance.sessions[token]=(uid,ceiling+600,role,ceiling);clock.return_value=ceiling
+            with self.assertRaises(PermissionError):instance.diagnostics(token)
     def test_login_normalizes_account_case_but_preserves_password_and_uid_checks(self):
         calls=[]
         def auth(username,password):calls.append((username,password));return 1000
@@ -351,6 +368,9 @@ class GatewayTests(unittest.TestCase):
         self.login()
         status,data,headers=self.request('/api/state');self.assertEqual(status,200);self.assertEqual(json.loads(data)['role'],'setup')
         self.assertIn("frame-ancestors 'none'",headers['Content-Security-Policy'])
+        self.assertEqual(headers['Cross-Origin-Opener-Policy'],'same-origin')
+        self.assertEqual(headers['Cross-Origin-Resource-Policy'],'same-origin')
+        self.assertIn('camera=()',headers['Permissions-Policy'])
         body={'operation':'skip-network','arguments':[]}
         self.assertEqual(self.request('/api/setup',body,{'X-CSRF-Token':'wrong'})[0],403)
         self.assertEqual(self.request('/api/setup',body)[0],403)

@@ -48,6 +48,7 @@ mmdebstrap:
     - slurp
     - wl-clipboard
     - openssh-server
+    - nftables
     - flatpak
     - pkexec
     - polkitd

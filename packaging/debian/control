@@ -57,7 +57,8 @@ Depends:
  wlrctl,
  xwayland,
  lxqt-policykit,
- dbus-user-session
+ dbus-user-session,
+ nftables
 Description: Project Fidan Labwc desktop session
  Session scripts, Labwc configuration and systemd user units for Project Fidan.
 
