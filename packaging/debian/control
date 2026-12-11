@@ -33,7 +33,8 @@ Depends:
  qml6-module-qtquick,
  qml6-module-qtquick-controls,
  qml6-module-qtquick-dialogs,
- qml6-module-qtquick-layouts
+ qml6-module-qtquick-layouts,
+ qml6-module-qtquick-window
 Description: Project Fidan Wayland desktop shell
  Panel, dock, application launcher, quick settings, notifications and system
  status surfaces for the Project Fidan desktop.
@@ -253,6 +254,7 @@ Depends:
  qt6-wayland,
  qt6-image-formats-plugin-pdf,
  qml6-module-qtquick-pdf,
+ qml6-module-qtquick-shapes,
  qml6-module-qtquick,
  qml6-module-qtquick-controls,
  qml6-module-qtquick-dialogs,

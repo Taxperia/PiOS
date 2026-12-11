@@ -95,6 +95,7 @@ target_compile_definitions(fidan-utilities-tests PRIVATE FIDAN_SOURCE_DIR="${PRO
 target_link_libraries(fidan-utilities-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Pdf Qt6::Test)
 add_test(NAME fidan-utilities-tests COMMAND fidan-utilities-tests)
 set_tests_properties(fidan-utilities-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+add_test(NAME fidan-qml-dependency-tests COMMAND ${FIDAN_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/test_qml_dependencies.py)
 add_test(NAME fidan-display-restore-tests COMMAND ${FIDAN_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/test_display_restore.py)
 add_test(NAME fidan-input-preferences-tests COMMAND ${FIDAN_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/test_input_preferences.py)
 
