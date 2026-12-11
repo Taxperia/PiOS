@@ -150,6 +150,29 @@ class UpdaterTests(unittest.TestCase):
             self.assertEqual(update.install_verified(self.product, self.root), 0)
         self.assertEqual(len(calls), 1); self.assertIn('--no-remove', calls[0])
 
+    def test_install_recovers_interrupted_update_with_dpkg_batch(self):
+        calls = []
+        def execute(args, **kwargs):
+            if args[0] == 'apt-get':
+                calls.append(args); return subprocess.CompletedProcess(args, 100 if 'install' in args and '--fix-broken' not in args else 0)
+            if args[0] == 'dpkg' and '-i' in args:
+                calls.append(args); return subprocess.CompletedProcess(args, 0)
+            return RUN(args, **kwargs)
+        with patch.object(update.os, 'geteuid', return_value=0), patch.object(update, 'architecture', return_value='amd64'), patch.object(update, 'installed_version', return_value='0.1.0~alpha1-1'), patch.object(update.subprocess, 'run', side_effect=execute):
+            self.assertEqual(update.install_verified(self.product, self.root), 0)
+        self.assertEqual([call[0] for call in calls], ['apt-get', 'dpkg'])
+        self.assertIn('-i', calls[1]); self.assertTrue(calls[1][-1].endswith('.deb'))
+
+    def test_install_rejects_unreadable_payload_before_apt(self):
+        calls = []
+        def execute(args, **kwargs):
+            if args[:2] == ['dpkg-deb', '--fsys-tarfile']: return subprocess.CompletedProcess(args, 2)
+            if args[0] == 'apt-get' or (args[0] == 'dpkg' and '-i' in args): calls.append(args); return subprocess.CompletedProcess(args, 0)
+            return RUN(args, **kwargs)
+        with patch.object(update.os, 'geteuid', return_value=0), patch.object(update, 'architecture', return_value='amd64'), patch.object(update, 'installed_version', return_value='0.1.0~alpha1-1'), patch.object(update.subprocess, 'run', side_effect=execute):
+            with self.assertRaisesRegex(RuntimeError, 'unreadable'): update.install_verified(self.product, self.root)
+        self.assertEqual(calls, [])
+
     def test_install_rejects_corrupt_package_before_apt(self):
         (self.root / self.name).write_bytes(b'corrupt')
         with patch.object(update.os, 'geteuid', return_value=0), patch.object(update, 'architecture', return_value='amd64'), patch.object(update, 'installed_version', return_value='0.1.0~alpha1-1'):

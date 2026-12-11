@@ -417,6 +417,12 @@ def install_verified(product, source):
             actual = dict(line.split(': ', 1) for line in fields.splitlines())
             if actual != {'Package': package['package'], 'Version': manifest['debianVersion'], 'Architecture': package['architecture']}:
                 raise RuntimeError('Debian package metadata differs from signed manifest')
+            # A signed checksum only proves the file is the published one. Read
+            # the whole payload before installing anything, so a package that
+            # was already corrupt when it was signed cannot half-update PiOS.
+            with open(os.devnull, 'wb') as sink:
+                if subprocess.run(['dpkg-deb', '--fsys-tarfile', str(target)], stdout=sink, stderr=subprocess.DEVNULL, check=False).returncode != 0:
+                    raise RuntimeError(f"Package payload is unreadable: {package['name']}")
             selected.append(str(target))
             selected_packages.append(package['package'])
         if not selected:
@@ -424,6 +430,15 @@ def install_verified(product, source):
         checkpoint = prepare_recovery(product, selected_packages)
         env = dict(os.environ, DEBIAN_FRONTEND='noninteractive', NEEDRESTART_MODE='l')
         result = subprocess.run(['apt-get', '-o', 'Dpkg::Options::=--force-confold', 'install', '-y', '--no-remove', '--', *selected], env=env, check=False).returncode
+        if result != 0:
+            # An interrupted update can leave PiOS packages unpacked with
+            # dependencies on a version that never installed. APT then refuses
+            # every request. The verified set is complete and consistent, so
+            # dpkg installs it as one batch and APT only adds missing external
+            # dependencies, never removing packages.
+            result = subprocess.run(['dpkg', '--force-confold', '-i', '--', *selected], env=env, check=False).returncode
+            if result != 0:
+                result = subprocess.run(['apt-get', '--fix-broken', '--no-remove', '-y', 'install'], env=env, check=False).returncode
         if result == 0 and checkpoint is not None:
             atomic_json(recovery_root()/'latest.json', {'directory': checkpoint.name, 'pending': False})
         return result

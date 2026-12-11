@@ -35,6 +35,12 @@ jobs:
         run: |
           apt-get update
           apt-get --simulate install ./dist/*.deb
+      # Architecture-independent packages are uploaded by the amd64 job only.
+      # Two jobs writing the same file name into one merged download corrupted
+      # fidan-artwork in v0.1.0-alpha.8.
+      - name: Keep architecture-independent packages in one job
+        if: matrix.arch != 'amd64'
+        run: rm -f dist/*_all.deb
       - uses: actions/upload-artifact@v4
         with:
           name: packages-${{ matrix.arch }}

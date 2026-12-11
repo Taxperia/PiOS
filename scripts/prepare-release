@@ -24,6 +24,11 @@ for source in sorted((root / 'dist').glob('*.deb')):
     expected_name = f"{actual['Package']}_{version}_{actual['Architecture']}.deb"
     if source.name != expected_name:
         raise SystemExit(f'Unexpected package filename: {source.name}')
+    # Never sign a package whose payload cannot be read: the signature would
+    # make a corrupt file look trustworthy to every device.
+    with open('/dev/null', 'wb') as sink:
+        if subprocess.run(['dpkg-deb', '--fsys-tarfile', str(source)], stdout=sink).returncode != 0:
+            raise SystemExit(f'Corrupt package payload: {source.name}')
     # GitHub normalizes '~' to '.', so sign the final public asset name.
     asset_name = source.name.replace('~', '.')
     shutil.copyfile(source, release / asset_name)
