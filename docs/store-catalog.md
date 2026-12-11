@@ -36,7 +36,7 @@ syntax and starts package programs directly without a shell. Keep application
 names and summaries factual; the catalog is a curated list, not an arbitrary
 command launcher.
 
-The current catalog contains 40 applications. Verify Flatpak IDs and architectures
+The main catalog contains 40 applications; `catalog.d/10-extra.json` adds 22 more. Verify Flatpak IDs and architectures
 with `flatpak remote-ls --user --app --arch='*' --columns=application,arch flathub`.
 The store disables installation for incompatible catalog architectures. The
 `FIDAN_STORE_CATALOG` environment variable selects a development/test catalog.
@@ -72,6 +72,28 @@ cmake --build --preset dev
 ctest --preset dev --output-on-failure
 ./build/dev/src/store/fidan-store
 ```
+
+## Additional catalogs (catalog.d)
+
+More applications can be added without editing `catalog.json`. The store also
+reads every `*.json` file, in name order, from:
+
+- `/usr/share/fidan/store/catalog.d/` — catalogs shipped in packages
+  (source: [`data/store/catalog.d`](../data/store/catalog.d));
+- `/etc/fidan/store/catalog.d/` — local additions by an administrator.
+
+Each file uses the same `{"version": 1, "apps": [...]}` format. The first entry
+for a given `source:id` wins, so a drop-in cannot replace a curated entry. Files
+that are not owned by root, are symbolic links, or are group/world writable are
+ignored: a program running as the user cannot inject install entries. APT IDs
+ending in `-` are rejected because APT treats them as removal requests.
+
+```sh
+sudo install -d /etc/fidan/store/catalog.d
+sudo install -m 0644 my-apps.json /etc/fidan/store/catalog.d/50-my-apps.json
+```
+
+For development, `FIDAN_STORE_CATALOG_DIR` points the store at one test directory.
 
 ## Remove an application
 

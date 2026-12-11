@@ -126,7 +126,8 @@ bool AppModel::addToDesktop(int row)
     return QFile::setPermissions(target, QFileDevice::ReadOwner | QFileDevice::WriteOwner
                                          | QFileDevice::ExeOwner | QFileDevice::ReadGroup
                                          | QFileDevice::ExeGroup | QFileDevice::ReadOther
-                                         | QFileDevice::ExeOther);
+                                         | QFileDevice::ExeOther)
+        && trustDesktopLauncher(target);
 }
 
 void AppModel::refresh()

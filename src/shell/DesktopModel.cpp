@@ -158,7 +158,6 @@ bool DesktopModel::open(int row)
         if (startDesktopProcess(QStringLiteral("fidan-files"), {entry.path})) return true;
         return startDesktopProcess(QStringLiteral("pcmanfm-qt"), {entry.path});
     }
-    if (!entry.desktopFile) return openDesktopFile(entry.path);
-
-    return launchDesktopShortcut(entry.path);
+    // Untrusted launchers open as text so the user can see what they would run.
+    return openDesktopFile(entry.path);
 }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "StoreModel.h"
 
+#include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -129,24 +131,49 @@ void StoreModel::setInstalledOnly(bool installedOnly)
 void StoreModel::loadCatalog()
 {
     QString path = qEnvironmentVariable("FIDAN_STORE_CATALOG", QStringLiteral("/usr/share/fidan/store/catalog.json"));
-    if (!QFile::exists(path)) {
-        path = QStringLiteral(FIDAN_SOURCE_DIR "/data/store/catalog.json");
-    }
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
+    const bool development = !QFile::exists(path);
+    if (development) path = QStringLiteral(FIDAN_SOURCE_DIR "/data/store/catalog.json");
+    m_entries.clear();
+    QSet<QString> seen;
+    if (!loadCatalogFile(path, seen)) {
         setError(tr("The application catalog could not be opened."));
         return;
     }
+    // Additional catalogs extend the store without editing the main file:
+    // packaged extras in /usr/share and administrator additions in /etc.
+    // Only root-owned, non-writable-by-others files are read so a program
+    // running as the user cannot inject install entries into the store.
+    QStringList directories{QStringLiteral("/usr/share/fidan/store/catalog.d"),
+                            QStringLiteral("/etc/fidan/store/catalog.d")};
+    if (development) directories = {QStringLiteral(FIDAN_SOURCE_DIR "/data/store/catalog.d")};
+    if (qEnvironmentVariableIsSet("FIDAN_STORE_CATALOG_DIR"))
+        directories = {qEnvironmentVariable("FIDAN_STORE_CATALOG_DIR")};
+    for (const QString &directory : directories) {
+        const auto files = QDir(directory).entryInfoList({QStringLiteral("*.json")}, QDir::Files, QDir::Name);
+        for (const QFileInfo &file : files) {
+            const bool trusted = development || qEnvironmentVariableIsSet("FIDAN_STORE_CATALOG_DIR")
+                || (file.ownerId() == 0 && !file.isSymbolicLink()
+                    && !file.permissions().testFlag(QFileDevice::WriteGroup)
+                    && !file.permissions().testFlag(QFileDevice::WriteOther));
+            if (trusted) loadCatalogFile(file.absoluteFilePath(), seen);
+        }
+    }
+    rebuildVisible();
+}
+
+bool StoreModel::loadCatalogFile(const QString &path, QSet<QString> &seen)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 4 * 1024 * 1024) return false;
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
         setError(tr("The application catalog is invalid."));
-        return;
+        return false;
     }
 
-    static const QRegularExpression aptId(QStringLiteral("^[a-z0-9][a-z0-9+.-]*$"));
+    static const QRegularExpression aptId(QStringLiteral("^[a-z0-9][a-z0-9+.-]*[a-z0-9+.]$"));
     static const QRegularExpression flatpakId(QStringLiteral("^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)+$"));
-    m_entries.clear();
     for (const QJsonValue value : document.object().value(QStringLiteral("apps")).toArray()) {
         const QJsonObject object = value.toObject();
         Entry entry{object.value(QStringLiteral("name")).toString(),
@@ -163,9 +190,10 @@ void StoreModel::loadCatalog()
         const bool validId = entry.source == QStringLiteral("apt")
             ? aptId.match(entry.identifier).hasMatch()
             : entry.source == QStringLiteral("flatpak") && flatpakId.match(entry.identifier).hasMatch();
-        if (!entry.name.isEmpty() && validId) m_entries.append(entry);
+        const QString key = entry.source + QLatin1Char(':') + entry.identifier;
+        if (!entry.name.isEmpty() && validId && !seen.contains(key)) { seen.insert(key); m_entries.append(entry); }
     }
-    rebuildVisible();
+    return true;
 }
 
 void StoreModel::rebuildVisible()
@@ -299,9 +327,13 @@ void StoreModel::startPackageOperation()
     }
     if (entry.source == QStringLiteral("flatpak") && !m_configuringRemote && !program.isEmpty()) {
         QString helper=QStringLiteral("/usr/libexec/fidan/store-transaction");
-        if (!QFile::exists(helper)) helper=QStringLiteral(FIDAN_SOURCE_DIR "/src/store/store-transaction");
+        // The source-tree helper is only for development builds. An installed
+        // store must never execute a script from the (possibly absent and
+        // user-creatable) compile-time source directory.
+        if (!QFile::exists(helper) && !QCoreApplication::applicationDirPath().startsWith(QStringLiteral("/usr/")))
+            helper=QStringLiteral(FIDAN_SOURCE_DIR "/src/store/store-transaction");
         arguments.prepend(program); arguments.prepend(helper);
-        program=QStandardPaths::findExecutable(QStringLiteral("python3"));
+        program=QFile::exists(helper) ? QStandardPaths::findExecutable(QStringLiteral("python3")) : QString();
     }
     if (program.isEmpty()) {
         setError(tr("The required package service is not installed."));

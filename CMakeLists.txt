@@ -38,6 +38,7 @@ add_subdirectory(src/settings)
 add_subdirectory(src/files)
 add_subdirectory(src/photos)
 add_subdirectory(src/apps)
+add_subdirectory(src/protect)
 
 if(BUILD_TESTING)
     find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
@@ -48,7 +49,7 @@ file(GLOB FIDAN_ICON_FILES CONFIGURE_DEPENDS
     "${PROJECT_SOURCE_DIR}/data/icons/*.svg"
     "${PROJECT_SOURCE_DIR}/data/icons/mimetypes/*.svg")
 foreach(icon_target fidan-shell fidan-firstboot fidan-greeter fidan-store
-        fidan-task-manager fidan-settings fidan-files fidan-photos fidan-apps
+        fidan-task-manager fidan-settings fidan-files fidan-photos fidan-apps fidan-protect
         fidan-files-ui-tests fidan-photos-display-tests fidan-settings-tests
         fidan-store-ui-tests fidan-taskmanager-ui-tests fidan-desktop-ui-tests
         fidan-utilities-tests fidan-icon-tests fidan-launcher-ui-tests)
@@ -99,6 +100,7 @@ install(PROGRAMS scripts/fidan-ssh DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS scripts/fidan-grow-root DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/systemd/system/fidan-grow-root.service DESTINATION lib/systemd/system)
 install(FILES data/ssh/00-fidan.conf DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/ssh/sshd_config.d)
+install(FILES data/sysctl/90-fidan-hardening.conf DESTINATION lib/sysctl.d)
 install(FILES data/ssh/10-fidan-hostkeys.conf DESTINATION lib/systemd/system/ssh.service.d)
 install(FILES data/systemd/system/fidan-ssh-hostkeys.service DESTINATION lib/systemd/system)
 install(PROGRAMS scripts/fidan-input DESTINATION ${CMAKE_INSTALL_BINDIR})
@@ -149,6 +151,10 @@ install(FILES data/polkit/49-fidan-greeter.rules
 )
 install(FILES data/store/catalog.json
     DESTINATION ${CMAKE_INSTALL_DATADIR}/fidan/store
+)
+install(DIRECTORY data/store/catalog.d
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/fidan/store
+    FILES_MATCHING PATTERN "*.json"
 )
 install(FILES data/xdg-desktop-portal/fidan-portals.conf
     DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal

@@ -393,6 +393,11 @@ ApplicationWindow {
         width: 190
         background: Rectangle { radius: 9; color: UiStyle.color("#15211D", UiStyle.dark, UiStyle.mode); border.width: 1; border.color: UiStyle.color("#465750", UiStyle.dark, UiStyle.mode) }
         DarkMenuItem { text: qsTr("Open"); onTriggered: filesBackend.activate(root.menuIndex) }
+        DarkMenuItem {
+            text: qsTr("Bu başlatıcıya güven ve çalıştır")
+            visible: root.menuIndex >= 0 && filesBackend.isUntrustedLauncher(root.menuIndex); height: visible ? implicitHeight : 0
+            onTriggered: if (filesBackend.trustLauncher(root.menuIndex)) filesBackend.activate(root.menuIndex)
+        }
         DarkMenuItem { text: qsTr("Copy"); enabled: !filesBackend.inTrash && !filesBackend.busy; onTriggered: filesBackend.copyEntries(root.selection(), false) }
         DarkMenuItem { text: qsTr("Cut"); enabled: !filesBackend.inTrash && !filesBackend.busy; onTriggered: filesBackend.copyEntries(root.selection(), true) }
         DarkMenuItem { text: qsTr("Restore"); visible: filesBackend.inTrash; enabled: !filesBackend.busy; onTriggered: filesBackend.restoreEntries(root.selection()) }

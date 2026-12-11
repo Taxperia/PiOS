@@ -1,0 +1,71 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Fixed-action PiProtect maintenance helper, started through pkexec.
+
+Only the actions below are accepted. No argument is ever used as a path,
+package name or command, so the helper cannot be turned into a general
+root shell by the calling desktop process.
+"""
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8'}
+ROTATED = re.compile(r'\.(gz|xz|old|[0-9]+)$')
+
+
+def drop_caches():
+    os.sync()
+    # 1 = page cache, 2 = dentries/inodes, 3 = both. Nothing dirty is lost.
+    Path('/proc/sys/vm/drop_caches').write_text('3\n')
+
+
+def apt_clean():
+    subprocess.run(['apt-get', 'clean'], check=True, env=ENV, timeout=300)
+
+
+def journal_vacuum():
+    subprocess.run(['journalctl', '--vacuum-size=100M'], check=True, env=ENV, timeout=300)
+
+
+def old_logs():
+    root = Path('/var/log')
+    for directory, subdirectories, files in os.walk(root, followlinks=False):
+        # The binary journal is managed by journalctl --vacuum-size only.
+        if directory == str(root):
+            subdirectories[:] = [d for d in subdirectories if d != 'journal']
+        for name in files:
+            path = Path(directory, name)
+            if ROTATED.search(name) and path.is_file() and not path.is_symlink():
+                path.unlink(missing_ok=True)
+
+
+ACTIONS = {
+    'drop-caches': drop_caches,
+    'apt-clean': apt_clean,
+    'journal-vacuum': journal_vacuum,
+    'old-logs': old_logs,
+}
+
+
+def main(arguments):
+    if os.geteuid() != 0:
+        print('protect-helper must run as root (through pkexec).', file=sys.stderr)
+        return 2
+    if not arguments or len(arguments) > len(ACTIONS) or any(a not in ACTIONS for a in arguments):
+        print('Allowed actions: ' + ', '.join(ACTIONS), file=sys.stderr)
+        return 2
+    failed = False
+    for action in dict.fromkeys(arguments):
+        try:
+            ACTIONS[action]()
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f'{action}: {error}', file=sys.stderr)
+            failed = True
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main(sys.argv[1:]))

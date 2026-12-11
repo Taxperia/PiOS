@@ -158,6 +158,31 @@ void FilesModel::activate(int row)
         setError(tr("No application could open this file."));
 }
 
+bool FilesModel::isUntrustedLauncher(int row) const
+{
+    if (!validRow(row) || inTrash()) return false;
+    const QFileInfo entry = m_visible.at(row);
+    return entry.isFile() && entry.suffix().compare(QStringLiteral("desktop"), Qt::CaseInsensitive) == 0
+        && !isTrustedDesktopLauncher(entry);
+}
+
+// Explicit user consent: the launcher is made owner-executable and its exact
+// content is trusted. Any later edit to the file revokes this trust.
+bool FilesModel::trustLauncher(int row)
+{
+    if (!isUntrustedLauncher(row)) return false;
+    const QFileInfo entry = m_visible.at(row);
+    if (entry.isSymbolicLink()) { setError(tr("Bağlantı olan başlatıcılara güvenilemez.")); return false; }
+    QFile file(entry.absoluteFilePath());
+    auto permissions = file.permissions() | QFileDevice::ExeOwner;
+    permissions &= ~(QFileDevice::WriteGroup | QFileDevice::WriteOther);
+    if (!file.setPermissions(permissions) || !trustDesktopLauncher(entry.absoluteFilePath())) {
+        setError(tr("Başlatıcıya güvenilemedi."));
+        return false;
+    }
+    return true;
+}
+
 void FilesModel::setPath(const QString &newPath) { load(newPath, true); }
 
 void FilesModel::back()

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=PiProtect
+Name[tr]=PiProtect
+GenericName=System Care and Protection
+GenericName[tr]=Sistem Bakımı ve Koruma
+Comment=Free memory and storage, find large files and check protection
+Comment[tr]=Belleği ve depolamayı temizle, büyük dosyaları bul, korumayı denetle
+Exec=fidan-protect
+Icon=org.fidan.Protect
+Terminal=false
+Categories=System;Security;Utility;
+StartupNotify=true
+Keywords=PiOS;Fidan;protect;security;cleanup;memory;RAM;storage;virus;temizlik;güvenlik;bellek;depolama;
+StartupWMClass=fidan-protect

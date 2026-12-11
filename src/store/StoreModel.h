@@ -109,6 +109,7 @@ private:
     };
 
     void loadCatalog();
+    bool loadCatalogFile(const QString &path, QSet<QString> &seen);
     void queryUpdates();
     void rebuildVisible();
     bool queryInstalled(const Entry &entry) const;
