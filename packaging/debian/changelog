@@ -1,3 +1,14 @@
+fidan-desktop (0.1.0~alpha9-1) unstable; urgency=medium
+
+  * Fix Files not opening: drop an unused QtCore import.
+  * Launch dock apps without gtk-launch, which the image does not ship.
+  * Use full-color app icons and neutral Dark and Light themes.
+  * Close the launcher when the desktop is clicked.
+  * Add PiOS terminal color schemes and make Chromium the default browser.
+  * Stream the headless desktop at 1920x1080 without fractional scaling.
+
+ -- Project Fidan Maintainers <maintainers@project-fidan.invalid>  Sat, 12 Dec 2026 15:00:00 +0300
+
 fidan-desktop (0.1.0~alpha8-1) unstable; urgency=medium
 
   * Add PiProtect for memory, storage and large file cleanup and protection checks.

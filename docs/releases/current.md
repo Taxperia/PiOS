@@ -1,11 +1,16 @@
-PiOS 0.1.0-alpha.8 adds PiProtect, launcher protection, more store apps and kernel hardening.
+PiOS 0.1.0-alpha.9 fixes Files and Videos, and refreshes icons and colors.
 
 ## Değişiklikler
 
-- **PiProtect** eklendi: RAM kullanımını ve en çok bellek kullanan uygulamaları gösterir, önbelleği boşaltır. Önbellek, küçük resimler, çöp kutusu, kullanılmayan Flatpak çalışma zamanları, APT paketleri, günlükler ve eski loglar temizlenebilir. Büyük dosyaları bulup çöp kutusuna taşır. Koruma sayfası sistemdeki riskli ayarları listeler. Virüs taraması sonraki sürümlerde gelecek.
-- **Başlatıcı koruması:** masaüstüne veya İndirilenler'e konan `.desktop` dosyaları artık yalnızca çalıştırılabilir olduğu için çalışmaz. Güvenilmeyen başlatıcı metin düzenleyicide açılır. Dosyalar uygulamasında "Bu başlatıcıya güven ve çalıştır" seçeneği vardır.
-- **Mağaza:** 22 yeni uygulama eklendi (Flatseal, ClamTk, Pika Backup, Thonny, GParted ve diğerleri). Ek kataloglar `catalog.d` klasöründen okunur; yalnızca root'a ait dosyalar kabul edilir.
-- **Çekirdek sertleştirme:** ptrace, BPF, çekirdek adresleri, sembolik bağlantılar ve ağ yönlendirmeleri için güvenli varsayılanlar.
+- **Dosyalar** artık açılıyor. Pi'de kurulu olmayan, kullanılmayan bir Qt modülü yüzünden pencere hiç açılmıyordu.
+- Kenar çubuğundaki **Videolar (VLC)** ve **Chromium** artık açılıyor. Bunlar imajda olmayan `gtk-launch` programına bağlıydı.
+- Uygulama simgeleri renkli, gerçek uygulama simgeleriyle değiştirildi. Kenar çubuğu da artık bu simgeleri gösteriyor.
+- Yeşil tema kaldırıldı: yalnızca nötr **Koyu** ve **Açık** tema var. Yeşil tema kullananlar Koyu'ya geçer; eski yeşil vurgu rengi maviye döner.
+- Başlat menüsü masaüstüne tıklayınca kapanıyor.
+- Ayarlar'da sayfaların arkasındaki duvar kâğıdı kaldırıldı.
+- Terminal, temaya uyan yeni PiOS renk şemalarını kullanıyor.
+- Chromium varsayılan tarayıcı, VLC varsayılan video ve müzik oynatıcı oldu.
+- Web'den erişimde masaüstü artık bulanık değil: 1920×1080, %100 ölçek, en yüksek görüntü kalitesi.
 
 ## Güncelleme
 
