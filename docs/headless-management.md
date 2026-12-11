@@ -119,9 +119,10 @@ private WebSocket Unix socket. Both sockets use owner-only permissions; neither
 process opens a TCP listener. WayVNC's `-w` and `-u` options cannot be combined.
 The root broker authorizes each session and passes the connected socket FD
 to the gateway. The gateway runs as `fidan-gateway` and exposes only HTTPS 443.
-A monitor-free session defaults to 1600×900 at 30 Hz with 125% output scale;
-capture is capped at 25 FPS. This reduces the pixel/refresh workload and makes
-all application windows and text larger. Confirmed display profiles and physical
+A monitor-free session defaults to 1920×1080 at 30 Hz with 100% output scale;
+capture is capped at 25 FPS. An integer scale keeps text sharp: fractional
+output scaling made the streamed desktop look blurry. The browser client asks
+for the highest image quality. Confirmed display profiles and physical
 monitor settings are preserved. An accessible DRM render node is used for
 headless rendering when available, with a software fallback. Actual Pi latency
 and GPU behavior still require device verification. See the

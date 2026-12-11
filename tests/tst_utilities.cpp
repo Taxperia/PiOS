@@ -41,21 +41,22 @@ class UtilitiesTest final : public QObject {
     QTemporaryDir home;
     QString pdf;
 private slots:
-    void applicationPaletteSwitchesFromGreenToBlackWithoutRestart() {
+    void applicationPaletteIsNeutralAndLegacyGreenMigrates() {
         QTemporaryDir config;const auto old=qgetenv("XDG_CONFIG_HOME");qputenv("XDG_CONFIG_HOME",config.path().toUtf8());
         const auto restore=qScopeGuard([&]{qputenv("XDG_CONFIG_HOME",old);});
         QVERIFY(QDir().mkpath(config.filePath("fidan")));
         QSettings settings(config.filePath("fidan/shell.conf"),QSettings::IniFormat);
         settings.setValue("appearance/themeMode","green");settings.setValue("appearance/themeSchema",2);settings.sync();
-        AppStyle style;QQmlEngine engine;engine.rootContext()->setContextProperty("UiStyle",&style);
+        AppStyle style;QCOMPARE(style.mode(),"dark");QVERIFY(style.dark());
+        QCOMPARE(style.accent(),QColor("#3d8bfd"));
+        QQmlEngine engine;engine.rootContext()->setContextProperty("UiStyle",&style);
         QQmlComponent component(&engine);
         component.setData("import QtQuick\nRectangle {color:UiStyle.color(\"#0E1715\",UiStyle.dark,UiStyle.mode)}",QUrl());
         std::unique_ptr<QObject> item(component.create());QVERIFY2(item,qPrintable(component.errorString()));
-        QCOMPARE(item->property("color").value<QColor>(),QColor("#0E1715"));
-        settings.setValue("appearance/themeMode","dark");settings.sync();QTRY_COMPARE(style.mode(),"dark");
         const QColor black=item->property("color").value<QColor>();QCOMPARE(black.red(),black.green());QCOMPARE(black.green(),black.blue());
-        settings.setValue("appearance/themeMode","green");settings.sync();QTRY_COMPARE(style.mode(),"green");
-        QCOMPARE(item->property("color").value<QColor>(),QColor("#0E1715"));
+        settings.setValue("appearance/themeMode","light");settings.sync();QTRY_COMPARE(style.mode(),"light");
+        const QColor light=item->property("color").value<QColor>();QCOMPARE(light.red(),light.green());QCOMPARE(light.green(),light.blue());
+        QVERIFY(light.lightness()>200);
     }
     void initTestCase() {
         QVERIFY(home.isValid());

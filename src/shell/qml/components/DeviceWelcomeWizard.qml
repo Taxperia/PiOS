@@ -137,7 +137,7 @@ Control {
                 ColumnLayout {
                     spacing:10
                     Label {text:qsTr("Theme");color:root.ink}
-                    RowLayout {Repeater {model:[{id:"light",name:qsTr("Light")},{id:"dark",name:"Dark"},{id:"green",name:"Green"},{id:"auto",name:qsTr("Automatic")}]
+                    RowLayout {Repeater {model:[{id:"light",name:qsTr("Light")},{id:"dark",name:"Dark"},{id:"auto",name:qsTr("Automatic")}]
                         Button {required property var modelData;text:modelData.name;checkable:true;checked:Controller.themeMode===modelData.id;onClicked:Controller.themeMode=modelData.id}
                     }}
                     Label {text:qsTr("Accent color");color:root.ink}

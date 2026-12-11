@@ -75,7 +75,7 @@ async function connectDesktop(recovery=false){
     try{
         const {default:RFB}=await import('/novnc/core/rfb.js');if(!connecting||current!==generation)return;
         const url=new URL('/desktop-socket',location.href);url.protocol=location.protocol==='https:'?'wss:':'ws:';
-        const client=new RFB($('screen'),url.href);rfb=client;client.scaleViewport=true;client.resizeSession=false;client.clipViewport=false;client.focusOnClick=true;
+        const client=new RFB($('screen'),url.href);rfb=client;client.scaleViewport=true;client.resizeSession=false;client.qualityLevel=9;client.compressionLevel=2;client.clipViewport=false;client.focusOnClick=true;
         client.addEventListener('connect',()=>{if(rfb!==client)return;clearTimeout(connectionTimer);connecting=false;reconnecting=false;desktopConnected=true;connectedSince=Date.now();status(text('Connected to your PiOS desktop','PiOS masaüstünüze bağlandı'));render();client.focus();});
         client.addEventListener('disconnect',()=>{void disconnected(client);});
         client.addEventListener('securityfailure',()=>{if(rfb===client){signedOut();error(text('Desktop authentication failed. Sign in again.','Masaüstü doğrulaması başarısız. Tekrar giriş yapın.'));}});

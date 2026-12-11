@@ -103,6 +103,22 @@ inline bool isTrustedDesktopLauncher(const QFileInfo &file)
     return desktopLauncherDigestTrusted(digest) || (!digest.isEmpty() && installedLauncherMatches(file, digest));
 }
 
+// Start an application entry from an installed applications directory. Only
+// call this for system or Flatpak export directories, never for user files.
+inline bool launchInstalledDesktopEntry(const QString &path)
+{
+    QSettings desktop(path, QSettings::IniFormat);
+    desktop.beginGroup(QStringLiteral("Desktop Entry"));
+    if (desktop.value(QStringLiteral("Type")).toString() != QStringLiteral("Application")) return false;
+    QString command = desktop.value(QStringLiteral("Exec")).toString();
+    command.remove(QRegularExpression(QStringLiteral("\\s+%[fFuUdDnNickvm]")));
+    command.remove(QRegularExpression(QStringLiteral("%[fFuUdDnNickvm]")));
+    QStringList parts = QProcess::splitCommand(command.trimmed());
+    if (parts.isEmpty()) return false;
+    const QString program = parts.takeFirst();
+    return startDesktopProcess(program, parts);
+}
+
 inline bool launchDesktopShortcut(const QString &path)
 {
     if (!isTrustedDesktopLauncher(QFileInfo(path))) return false;

@@ -21,14 +21,13 @@ GlassPanel {
         verticalItemAlignment: Grid.AlignVCenter
         spacing: 6
 
-        DockButton { iconName: "home"; active: true; accessibleName: qsTr("Home"); onClicked: Controller.openFileManager() }
-        DockButton { iconName: "terminal"; accessibleName: qsTr("Terminal"); onClicked: Controller.openTerminal() }
-        DockButton { iconName: "folder"; iconColor: "#69AFFF"; accessibleName: qsTr("Files"); onClicked: Controller.openFileManager() }
-        DockButton { iconName: "globe"; iconColor: "#6CB6FF"; accessibleName: qsTr("Web Browser"); onClicked: Controller.launchPinned("chromium.desktop") }
-        DockButton { iconName: "store"; iconColor: "#8ADB57"; active: Controller.softwareCenterVisible; accessibleName: qsTr("Software Center"); onClicked: Controller.openSoftwareCenter() }
-        DockButton { iconName: "play"; iconColor: "#69D950"; accessibleName: qsTr("Media"); onClicked: Controller.launchPinned("vlc.desktop") }
-        DockButton { iconName: "chip"; iconColor: "#A9F0B2"; active: Controller.settingsVisible; accessibleName: qsTr("Settings"); onClicked: Controller.openSettings() }
-        DockButton { iconName: "temperature"; iconColor: "#70CDE3"; accessibleName: qsTr("Task Manager"); onClicked: Controller.openTaskManager() }
+        DockButton { appIcon: "org.fidan.Files"; accessibleName: qsTr("Files"); onClicked: Controller.openFileManager() }
+        DockButton { appIcon: "utilities-terminal"; accessibleName: qsTr("Terminal"); onClicked: Controller.openTerminal() }
+        DockButton { appIcon: "chromium"; accessibleName: qsTr("Web Browser"); onClicked: Controller.launchPinned("chromium.desktop") }
+        DockButton { appIcon: "org.fidan.Store"; active: Controller.softwareCenterVisible; accessibleName: qsTr("Software Center"); onClicked: Controller.openSoftwareCenter() }
+        DockButton { appIcon: "vlc"; accessibleName: qsTr("Media"); onClicked: Controller.launchPinned("vlc.desktop") }
+        DockButton { appIcon: "org.fidan.Settings"; active: Controller.settingsVisible; accessibleName: qsTr("Settings"); onClicked: Controller.openSettings() }
+        DockButton { appIcon: "org.fidan.TaskManager"; accessibleName: qsTr("Task Manager"); onClicked: Controller.openTaskManager() }
 
         Rectangle {
             width: root.horizontal ? 1 : 28

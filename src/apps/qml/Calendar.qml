@@ -34,8 +34,8 @@ Item {
                         Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 40
                         Accessible.name: CalendarData.dateLabel(modelData.date)
                         contentItem: Item {
-                            Text { anchors.centerIn: parent; text: cell.modelData.day; font.pixelSize: 17; font.weight: cell.modelData.today ? Font.Bold : Font.Normal; color: root.selectedDate === cell.modelData.date ? "#082C17" : cell.modelData.current ? root.foreground : UiStyle.color("#71847A", UiStyle.dark, UiStyle.mode) }
-                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; width: 5; height: 5; radius: 3; color: root.selectedDate === cell.modelData.date ? "#082C17" : UiStyle.accent; visible: cell.modelData.count > 0 }
+                            Text { anchors.centerIn: parent; text: cell.modelData.day; font.pixelSize: 17; font.weight: cell.modelData.today ? Font.Bold : Font.Normal; color: root.selectedDate === cell.modelData.date ? "#FFFFFF" : cell.modelData.current ? root.foreground : UiStyle.color("#71847A", UiStyle.dark, UiStyle.mode) }
+                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; width: 5; height: 5; radius: 3; color: root.selectedDate === cell.modelData.date ? "#FFFFFF" : UiStyle.accent; visible: cell.modelData.count > 0 }
                         }
                         background: Rectangle { radius: 10; color: root.selectedDate === cell.modelData.date ? UiStyle.accent : cell.hovered ? UiStyle.color("#304039", UiStyle.dark, UiStyle.mode) : UiStyle.color("#111C19", UiStyle.dark, UiStyle.mode); border.width: cell.modelData.today ? 1 : 0; border.color: UiStyle.accent }
                         onClicked: root.selectedDate=modelData.date

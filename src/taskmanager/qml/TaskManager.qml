@@ -13,10 +13,10 @@ ApplicationWindow {
     flags: Qt.Window | Qt.FramelessWindowHint
     font.family: "Inter"
     readonly property bool maximized: visibility === Window.Maximized
-    readonly property color bg: UiStyle.dark ? "#101917" : "#f2f6f3"
-    readonly property color panel: UiStyle.dark ? "#17231f" : "#ffffff"
+    readonly property color bg: UiStyle.dark ? "#151515" : "#F4F4F4"
+    readonly property color panel: UiStyle.dark ? "#1E1E1E" : "#ffffff"
     readonly property color line: UiStyle.dark ? "#2b3a34" : "#dce5df"
-    readonly property color ink: UiStyle.dark ? "#edf5ef" : "#192b21"
+    readonly property color ink: UiStyle.dark ? "#F1F1F1" : "#232323"
     readonly property color muted: UiStyle.dark ? "#95aaa0" : "#65796d"
     readonly property color accent: UiStyle.color("#63DE8A", UiStyle.dark, UiStyle.mode)
     readonly property color blue: UiStyle.dark ? "#79b7ff" : "#246cc0"
@@ -67,11 +67,11 @@ ApplicationWindow {
         hoverEnabled: true
         background: Rectangle {
             radius: 7
-            color: !action.enabled ? root.line : action.danger ? (UiStyle.dark ? "#4a292c" : "#ffe8e9") : action.primary ? root.accent : action.hovered ? (UiStyle.dark ? "#2b3d33" : "#e5eee8") : root.panel
+            color: !action.enabled ? root.line : action.danger ? (UiStyle.dark ? "#4a292c" : "#ffe8e9") : action.primary ? root.accent : action.hovered ? (UiStyle.dark ? "#353535" : "#E9E9E9") : root.panel
             border.color: action.danger ? (UiStyle.dark ? "#744148" : "#efb7bd") : action.primary ? root.accent : root.line
         }
         contentItem: Text {
-            text: action.text; color: !action.enabled ? root.muted : action.danger ? (UiStyle.dark ? "#ffafb7" : "#ab3040") : action.primary ? (UiStyle.dark ? "#102519" : "white") : root.ink
+            text: action.text; color: !action.enabled ? root.muted : action.danger ? (UiStyle.dark ? "#ffafb7" : "#ab3040") : action.primary ? (UiStyle.dark ? "#FFFFFF" : "white") : root.ink
             font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Medium
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
         }
@@ -260,7 +260,7 @@ ApplicationWindow {
                         required property string state; required property string command
                         objectName: "process-row-" + pid
                         width: processList.width; height: 45
-                        color: root.selectedPid === pid ? Qt.rgba(root.accent.r,root.accent.g,root.accent.b,.13) : rowMouse.containsMouse ? (UiStyle.dark ? "#203028" : "#edf3ef") : "transparent"
+                        color: root.selectedPid === pid ? Qt.rgba(root.accent.r,root.accent.g,root.accent.b,.13) : rowMouse.containsMouse ? (UiStyle.dark ? "#292929" : "#F0F0F0") : "transparent"
                         Rectangle { width: 3; height: 24; y: 10; radius: 2; color: root.accent; visible: root.selectedPid === row.pid }
                         Row {
                             x: 14; height: parent.height

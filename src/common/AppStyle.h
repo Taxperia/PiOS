@@ -28,8 +28,8 @@ public:
     QColor color(const QString &value,bool dark) const {return color(value,dark,m_mode);}
     Q_INVOKABLE QColor color(const QString &value, bool dark,const QString &mode) const {
         const auto key = value.toUpper();
-        if (key == "#63DE8A" || key == "#63DE87" || key == "#2BA85B") return dark ? m_accent : m_accent.darker(150);
-        if (key == "#28533E" || key == "#315F46" || key == "#397D58") return dark ? m_accent.darker(220) : m_accent.lighter(150);
+        if (FidanAppearance::isLegacyAccent(key)) return dark ? m_accent : m_accent.darker(130);
+        if (FidanAppearance::isLegacyAccentShade(key)) return dark ? m_accent.darker(220) : m_accent.lighter(170);
         if (dark) return FidanAppearance::color(value,mode,true);
         static const QHash<QString, QString> light {
             {"#0E1715", "#EFF5F1"}, {"#0B1412", "#F8FBF9"}, {"#101A17", "#E5EEE8"},
@@ -45,7 +45,7 @@ public:
             {"#63DE8A", "#207243"}, {"#71847A", "#60756A"}, {"#68776F", "#6E8075"},
             {"#709682", "#4E7560"}, {"#FF9292", "#B52F3B"}, {"#347551", "#76A889"}
         };
-        return QColor(light.value(value.toUpper(), value));
+        return FidanAppearance::color(light.value(value.toUpper(), value), mode, false);
     }
 signals:
     void changed();
@@ -55,11 +55,10 @@ private:
             + QStringLiteral("/fidan/shell.conf"), QSettings::IniFormat);
         const QString mode=FidanAppearance::mode(settings);
         const bool value=FidanAppearance::dark(mode);
-        QColor accent(settings.value("appearance/accentColor", "#63de8a").toString());
-        if (!accent.isValid()) accent = QColor("#63de8a");
+        const QColor accent = FidanAppearance::accent(settings);
         if (value != m_dark || accent != m_accent || mode!=m_mode) { m_dark = value; m_accent = accent;m_mode=mode; emit changed(); }
     }
     bool m_dark = true;
-    QColor m_accent = QColor("#63de8a");
-    QString m_mode=QStringLiteral("green");
+    QColor m_accent = QColor(FidanAppearance::defaultAccent());
+    QString m_mode=QStringLiteral("dark");
 };

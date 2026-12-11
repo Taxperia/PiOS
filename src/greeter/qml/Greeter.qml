@@ -6,7 +6,7 @@ ApplicationWindow {
     id: root
     visible: true
     visibility: Window.FullScreen
-    color: "#08110E"
+    color: "#0D0D0D"
     title: qsTr("Project Fidan Login")
     property bool signInVisible: false
     property date currentTime: new Date()
@@ -15,7 +15,7 @@ ApplicationWindow {
     Shortcut { sequence: "Return"; enabled: !root.signInVisible; onActivated: { root.signInVisible = true; username.forceActiveFocus() } }
 
     Image { anchors.fill: parent; source: root.wallpaperSource; fillMode: Image.PreserveAspectCrop }
-    Rectangle { anchors.fill: parent; color: "#48040B08" }
+    Rectangle { anchors.fill: parent; color: "#48080808" }
 
     Column {
         anchors.centerIn: parent
@@ -25,7 +25,7 @@ ApplicationWindow {
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(root.currentTime, "dddd, d MMMM"); color: "#CFD9D4"; font.pixelSize: 14 }
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter; width: 78; height: 78; radius: 39
-            color: "#DDE9E3"
+            color: "#E3E3E3"
             Item {
                 anchors.centerIn: parent
                 width: 48

@@ -14,11 +14,11 @@ ApplicationWindow {
     font.family: "Inter"
 
     readonly property bool maximized: visibility === Window.Maximized
-    readonly property color bg: UiStyle.dark ? "#101917" : "#f2f6f3"
-    readonly property color panel: UiStyle.dark ? "#17231f" : "#ffffff"
-    readonly property color raised: UiStyle.dark ? "#1c2a25" : "#f7faf8"
+    readonly property color bg: UiStyle.dark ? "#151515" : "#F4F4F4"
+    readonly property color panel: UiStyle.dark ? "#1E1E1E" : "#ffffff"
+    readonly property color raised: UiStyle.dark ? "#242424" : "#F8F8F8"
     readonly property color line: UiStyle.dark ? "#2b3a34" : "#dce5df"
-    readonly property color ink: UiStyle.dark ? "#edf5ef" : "#192b21"
+    readonly property color ink: UiStyle.dark ? "#F1F1F1" : "#232323"
     readonly property color muted: UiStyle.dark ? "#95aaa0" : "#65796d"
     readonly property color accent: UiStyle.color("#63DE8A", UiStyle.dark, UiStyle.mode)
     readonly property color warn: UiStyle.dark ? "#f2c66d" : "#a86a00"
@@ -66,11 +66,11 @@ ApplicationWindow {
         hoverEnabled: true
         background: Rectangle {
             radius: 8
-            color: !action.enabled ? root.line : action.danger ? (UiStyle.dark ? "#4a292c" : "#ffe8e9") : action.primary ? root.accent : action.hovered ? (UiStyle.dark ? "#2b3d33" : "#e5eee8") : root.panel
+            color: !action.enabled ? root.line : action.danger ? (UiStyle.dark ? "#4a292c" : "#ffe8e9") : action.primary ? root.accent : action.hovered ? (UiStyle.dark ? "#353535" : "#E9E9E9") : root.panel
             border.color: action.danger ? (UiStyle.dark ? "#744148" : "#efb7bd") : action.primary ? root.accent : root.line
         }
         contentItem: Text {
-            text: action.text; color: !action.enabled ? root.muted : action.danger ? root.bad : action.primary ? (UiStyle.dark ? "#102519" : "white") : root.ink
+            text: action.text; color: !action.enabled ? root.muted : action.danger ? root.bad : action.primary ? (UiStyle.dark ? "#FFFFFF" : "white") : root.ink
             font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Medium
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
         }

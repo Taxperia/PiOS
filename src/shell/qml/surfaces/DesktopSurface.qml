@@ -12,6 +12,21 @@ Window {
         visible = !Controller.previewMode
     }
     DesktopBackground { anchors.fill: parent }
+    // A press anywhere on the desktop closes the launcher and quick settings.
+    // DragThreshold only takes a passive grab, so icons and menus still get it.
+    Item {
+        anchors.fill: parent
+        z: 100
+        TapHandler {
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            gesturePolicy: TapHandler.DragThreshold
+            onPressedChanged: {
+                if (!pressed) return
+                if (Controller.launcherVisible) Controller.launcherVisible = false
+                if (Controller.quickSettingsVisible) Controller.quickSettingsVisible = false
+            }
+        }
+    }
     DesktopIcons {
         id: desktopIcons
         anchors.left: parent.left

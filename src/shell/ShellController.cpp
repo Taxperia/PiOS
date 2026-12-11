@@ -230,11 +230,16 @@ void ShellController::setDarkTheme(bool darkTheme)
 }
 
 void ShellController::setThemeMode(const QString &value) {
-    if (!QStringList{"light", "dark", "green", "auto"}.contains(value)) return;
+    if (!QStringList{"light", "dark", "auto"}.contains(value)) return;
     QSettings settings(settingsPath(), QSettings::IniFormat);
     settings.setValue("appearance/themeMode", value);settings.setValue("appearance/themeSchema",2); settings.sync(); reloadPreferences();
 }
-QColor ShellController::themeColor(const QString &value,const QString &mode,bool dark) const {return FidanAppearance::color(value,mode,dark);}
+QColor ShellController::themeColor(const QString &value,const QString &mode,bool dark) const {
+    const QColor accent(m_accentColor);
+    if (FidanAppearance::isLegacyAccent(value)) return dark ? accent : accent.darker(130);
+    if (FidanAppearance::isLegacyAccentShade(value)) return dark ? accent.darker(220) : accent.lighter(170);
+    return FidanAppearance::color(value,mode,dark);
+}
 void ShellController::setAccentColor(const QString &value) {
     const QColor color(value);
     if (!color.isValid() || color.alpha() != 255) return;
@@ -540,6 +545,25 @@ void ShellController::closeSoftwareCenter()
 
 void ShellController::openTerminal()
 {
+    // Keep QTerminal's look in step with the desktop theme. Older PiOS
+    // profiles also get the current font and layout defaults once.
+    if (!m_mockMode) {
+        QSettings terminal(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
+                               + QStringLiteral("/qterminal.org/qterminal.ini"),
+                           QSettings::IniFormat);
+        if (terminal.value(QStringLiteral("Fidan/ConfigVersion")).toInt() < 3) {
+            terminal.setValue(QStringLiteral("General/fontFamily"), QStringLiteral("DejaVu Sans Mono"));
+            terminal.setValue(QStringLiteral("General/fontSize"), 11);
+            terminal.setValue(QStringLiteral("General/HideTabBarWithOneTab"), true);
+            terminal.setValue(QStringLiteral("General/MenuVisible"), false);
+            terminal.setValue(QStringLiteral("General/TerminalMargin"), 10);
+            terminal.setValue(QStringLiteral("General/TerminalTransparency"), 0);
+            terminal.setValue(QStringLiteral("Fidan/ConfigVersion"), 3);
+        }
+        terminal.setValue(QStringLiteral("General/colorScheme"),
+                          m_darkTheme ? QStringLiteral("PiOS-Dark") : QStringLiteral("PiOS-Light"));
+        terminal.sync();
+    }
     if (!startDesktopProcess(QStringLiteral("qterminal"))) {
         emit actionFailed(tr("Terminal is unavailable."));
     }
@@ -774,7 +798,8 @@ bool ShellController::launchPinned(const QString &desktopId)
         for (const QString &id : ids) {
             const QString path = QDir(root).filePath(id);
             if (QFileInfo::exists(path)) {
-                if (startDesktopProcess(QStringLiteral("gtk-launch"), {id.chopped(8)})) return true;
+                // gtk-launch is not part of the image; parse the entry ourselves.
+                if (launchInstalledDesktopEntry(path)) return true;
                 emit actionFailed(tr("This application could not be started."));
                 return false;
             }
@@ -1036,8 +1061,7 @@ void ShellController::reloadPreferences()
     const QString mode=FidanAppearance::mode(settings);
     if(settings.value("appearance/themeSchema",0).toInt()<2){settings.setValue("appearance/themeMode",mode);settings.setValue("appearance/themeSchema",2);}
     const bool dark=FidanAppearance::dark(mode);
-    const QColor storedAccent(settings.value("appearance/accentColor", "#63de8a").toString());
-    const QString accent = storedAccent.isValid() && storedAccent.alpha() == 255 ? storedAccent.name() : "#63de8a";
+    const QString accent = FidanAppearance::accent(settings).name();
     QString dock = settings.value("dock/position", "left").toString();
     if (!QStringList{"left", "bottom", "right"}.contains(dock)) dock = "left";
     const int iconSize = std::clamp(settings.value("dock/iconSize", 24).toInt(), 20, 48);

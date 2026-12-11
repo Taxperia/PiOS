@@ -25,7 +25,7 @@ class RemoteOutputTests(unittest.TestCase):
                 output.prepare();return run.call_args_list
     def test_default_is_readable_with_less_pixel_and_refresh_work(self):
         calls=self.prepare([{'name':'HEADLESS-1','enabled':True}])
-        self.assertEqual(calls[-1].args[0],['wlr-randr','--output','HEADLESS-1','--on','--custom-mode','1600x900@30','--scale','1.25'])
+        self.assertEqual(calls[-1].args[0],['wlr-randr','--output','HEADLESS-1','--on','--custom-mode','1920x1080@30','--scale','1'])
     def test_attached_monitor_keeps_its_settings_and_disables_virtual_output(self):
         calls=self.prepare([{'name':'HEADLESS-1','enabled':True},{'name':'HDMI-A-1','enabled':True}])
         self.assertEqual(calls[-1].args[0],['wlr-randr','--output','HEADLESS-1','--off'])

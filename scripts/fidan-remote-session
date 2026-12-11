@@ -72,7 +72,7 @@ def prepare():
                 if isinstance(saved,dict) and all(key in saved for key in ('width','height','scale')) and virtual.get('enabled'): return
         except (OSError,ValueError,AttributeError): pass
     args = ['wlr-randr','--output',virtual['name']]
-    args += ['--off'] if physical else ['--on','--custom-mode','1600x900@30','--scale','1.25']
+    args += ['--off'] if physical else ['--on','--custom-mode','1920x1080@30','--scale','1']
     subprocess.run(args, check=True, timeout=10)
 
 if __name__ == '__main__':

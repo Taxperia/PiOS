@@ -29,8 +29,8 @@ GlassPanel {
                 required property string modelData
                 width: root.width > 950 ? 126 : 92; height: 32; radius: 6
                 color: taskMouse.containsMouse
-                    ? (Controller.darkTheme ? "#315F46" : "#C7E5D3")
-                    : (Controller.darkTheme ? "#23312B" : "#DEEAE2")
+                    ? (Controller.darkTheme ? "#4B4B4B" : "#D7D7D7")
+                    : (Controller.darkTheme ? "#2B2B2B" : "#E4E4E4")
                 Text {
                     anchors.fill: parent; anchors.margins: 9
                     text: modelData.replace("fidan-", "").replace("org.fidan.", "")

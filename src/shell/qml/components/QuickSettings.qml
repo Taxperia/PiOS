@@ -29,7 +29,7 @@ GlassPanel {
         opacity: available ? 1.0 : 0.46
         color: checked ? Controller.themeColor("#315E46", Controller.themeMode, Controller.darkTheme) : Controller.darkTheme
             ? (tileMouse.containsMouse ? "#34413C" : "#A6222D29")
-            : (tileMouse.containsMouse ? "#D3E4DA" : "#E1EBE6")
+            : (tileMouse.containsMouse ? "#DCDCDC" : "#E6E6E6")
         border.width: 1
         border.color: checked ? Controller.themeColor("#4D8968", Controller.themeMode, Controller.darkTheme) : Theme.border(Controller.darkTheme)
 
@@ -219,8 +219,8 @@ GlassPanel {
                     height: 62
                     radius: 10
                     color: Controller.darkTheme
-                        ? (actionMouse.containsMouse ? "#35483F" : "#9A202A27")
-                        : (actionMouse.containsMouse ? "#D3E4DA" : "#E1EBE6")
+                        ? (actionMouse.containsMouse ? "#404040" : "#9A202A27")
+                        : (actionMouse.containsMouse ? "#DCDCDC" : "#E6E6E6")
                     border.width: 1
                     border.color: Theme.border(Controller.darkTheme)
                     opacity: available ? 1.0 : 0.42

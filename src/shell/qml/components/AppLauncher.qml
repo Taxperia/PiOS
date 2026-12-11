@@ -285,7 +285,7 @@ Rectangle {
                     width: parent.width; spacing: 10
                     Repeater {
                         model: [
-                            { title: qsTr("Getting Started"), detail: qsTr("Make PiOS your own"), icon: "org.fidan.Settings", action: "settings", tint: "#285748" },
+                            { title: qsTr("Getting Started"), detail: qsTr("Make PiOS your own"), icon: "org.fidan.Settings", action: "settings", tint: "#444444" },
                             { title: qsTr("Discover Apps"), detail: qsTr("Tools for work and play"), icon: "org.fidan.Store", action: "store", tint: "#263C66" },
                             { title: qsTr("For Makers"), detail: qsTr("Explore your system"), icon: "org.fidan.TaskManager", action: "tasks", tint: "#69532A" }
                         ]

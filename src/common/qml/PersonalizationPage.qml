@@ -18,7 +18,7 @@ Item {
         }
         return choices.slice(0,8)
     }
-    readonly property var colors: ["#63de8a", "#2589ff", "#ac55ef", "#ed449a", "#ff9546", "#ffd35d", "#ff575e", "#24c5cc"]
+    readonly property var colors: ["#3d8bfd", "#63de8a", "#ac55ef", "#ed449a", "#ff9546", "#ffd35d", "#ff575e", "#24c5cc"]
     ColumnLayout {
         id: layout; width: root.width; spacing: 12
         SettingsControls.Caption { text: qsTr("Masaüstünü kendi tarzına göre düzenle.") }
@@ -69,8 +69,8 @@ Item {
             Layout.fillWidth: true; columns: root.width >= 760 ? 2 : 1; columnSpacing: 12; rowSpacing: 12
             SettingsControls.Card {
                 SettingsControls.Title { text: qsTr("Görünüm modu") }
-                SettingsControls.Caption { text: Controller.themeMode === "auto" ? qsTr("Otomatik: 08.00–19.00 açık, diğer saatlerde koyu") : qsTr("Dark: siyah yüzeyler · Green: mevcut yeşil görünüm") }
-                RowLayout { Layout.fillWidth: true; spacing: 8; Repeater { model: [{id:"light",name:qsTr("Açık"),icon:"weather-clear-symbolic"},{id:"dark",name:"Dark",icon:"weather-clear-night-symbolic"},{id:"green",name:"Green",icon:"org.fidan.Shell"},{id:"auto",name:qsTr("Otomatik"),icon:"display-brightness-symbolic"}]; SettingsControls.Option { required property var modelData; objectName: "theme-"+modelData.id; text: modelData.name; iconName: modelData.icon; selected: Controller.themeMode === modelData.id; onClicked: Controller.themeMode = modelData.id } } }
+                SettingsControls.Caption { text: Controller.themeMode === "auto" ? qsTr("Otomatik: 08.00–19.00 açık, diğer saatlerde koyu") : qsTr("Koyu ve açık temalar tüm uygulamalarda aynı renkleri kullanır") }
+                RowLayout { Layout.fillWidth: true; spacing: 8; Repeater { model: [{id:"light",name:qsTr("Açık"),icon:"weather-clear-symbolic"},{id:"dark",name:qsTr("Koyu"),icon:"weather-clear-night-symbolic"},{id:"auto",name:qsTr("Otomatik"),icon:"display-brightness-symbolic"}]; SettingsControls.Option { required property var modelData; objectName: "theme-"+modelData.id; text: modelData.name; iconName: modelData.icon; selected: Controller.themeMode === modelData.id; onClicked: Controller.themeMode = modelData.id } } }
             }
             SettingsControls.Card {
                 SettingsControls.Title { text: qsTr("Vurgu rengi") }
@@ -119,7 +119,7 @@ Item {
     Dialog {
         id: accentPicker; parent: Overlay.overlay; anchors.centerIn: parent; modal: true; width: 320; title: qsTr("Özel vurgu rengi")
         standardButtons: Dialog.Ok | Dialog.Cancel
-        TextField { id: colorText; width: parent.width; text: Controller.accentColor; placeholderText: "#63de8a"; validator: RegularExpressionValidator { regularExpression: /#[0-9a-fA-F]{6}/ } }
+        TextField { id: colorText; width: parent.width; text: Controller.accentColor; placeholderText: "#3d8bfd"; validator: RegularExpressionValidator { regularExpression: /#[0-9a-fA-F]{6}/ } }
         onAccepted: { if (colorText.acceptableInput) Controller.accentColor = colorText.text }
     }
 }

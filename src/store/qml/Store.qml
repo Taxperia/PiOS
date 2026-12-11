@@ -60,12 +60,12 @@ ApplicationWindow {
     component Action: Button {
         id: action; property bool primary:false
         implicitHeight:38; leftPadding:18; rightPadding:18; opacity:enabled?1:0.45
-        contentItem: Label { text:action.text; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter; color:action.primary?"#0C2619":root.foreground; font.weight:Font.DemiBold }
-        background: Rectangle { radius:7; color:action.primary?(action.hovered?Qt.lighter(root.accent,1.1):root.accent):(action.hovered?(UiStyle.dark?"#304039":"#DBE9E0"):root.panel); border.width:action.primary?0:1; border.color:root.line }
+        contentItem: Label { text:action.text; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter; color:action.primary?"#FFFFFF":root.foreground; font.weight:Font.DemiBold }
+        background: Rectangle { radius:7; color:action.primary?(action.hovered?Qt.lighter(root.accent,1.1):root.accent):(action.hovered?(UiStyle.dark?"#304039":"#E2E2E2"):root.panel); border.width:action.primary?0:1; border.color:root.line }
     }
     component AppIcon: Rectangle {
         id: icon; property string iconName; property string appName:""; implicitWidth:56; implicitHeight:56; radius:width*0.23
-        color:UiStyle.dark?"#315F46":"#DCE9E1"
+        color:UiStyle.dark?"#4B4B4B":"#E3E3E3"
         Image { id: art; anchors.fill:parent; anchors.margins:parent.width*0.13; source:"image://theme/"+encodeURIComponent(icon.iconName)+(UiStyle.dark?"?theme=dark":"?theme=light"); sourceSize:Qt.size(128,128); fillMode:Image.PreserveAspectFit }
     }
 

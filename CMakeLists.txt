@@ -143,6 +143,9 @@ install(FILES data/themes/fidan-dark.conf data/themes/fidan.qss
 install(FILES data/qterminal/qterminal.ini
     DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/xdg/qterminal.org
 )
+install(FILES data/qterminal/PiOS-Dark.colorscheme data/qterminal/PiOS-Light.colorscheme
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/qtermwidget6/color-schemes
+)
 install(FILES data/pcmanfm-qt/settings.conf
     DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/xdg/pcmanfm-qt/default
 )

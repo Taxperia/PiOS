@@ -249,8 +249,8 @@ private:
     bool m_previewMode = false;
     bool m_mockMode = false;
     bool m_darkTheme = true;
-    QString m_themeMode = QStringLiteral("green");
-    QString m_accentColor = QStringLiteral("#63de8a");
+    QString m_themeMode = QStringLiteral("dark");
+    QString m_accentColor = QStringLiteral("#3d8bfd");
     QString m_dockPosition = QStringLiteral("left");
     QString m_lockWallpaperUrl;
     int m_dockIconSize = 24;

@@ -16,6 +16,8 @@ usr/share/applications/org.fidan.Shell.desktop
 etc/xdg/fidan-mimeapps.list
 etc/xdg/qt6ct
 etc/xdg/qterminal.org
+usr/share/qtermwidget6/color-schemes/PiOS-Dark.colorscheme
+usr/share/qtermwidget6/color-schemes/PiOS-Light.colorscheme
 etc/xdg/pcmanfm-qt
 usr/share/fidan/themes
 usr/share/xdg-desktop-portal/fidan-portals.conf

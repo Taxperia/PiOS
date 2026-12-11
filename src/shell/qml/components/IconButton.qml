@@ -6,6 +6,8 @@ Rectangle {
     id: root
     property string label: ""
     property string iconName: ""
+    // Full-color application icon from the icon theme; takes precedence over iconName.
+    property string appIcon: ""
     property color iconColor: active ? "white" : Theme.text(Controller.darkTheme)
     property string accessibleName: label
     property bool active: false
@@ -24,7 +26,7 @@ Rectangle {
     border.color: Theme.accent
 
     Text {
-        visible: root.iconName.length === 0
+        visible: root.iconName.length === 0 && root.appIcon.length === 0
         anchors.centerIn: parent
         text: root.label
         color: root.active ? "white" : Theme.text(Controller.darkTheme)
@@ -33,8 +35,20 @@ Rectangle {
         font.weight: Font.Medium
     }
 
+    Image {
+        visible: root.appIcon.length > 0
+        anchors.centerIn: parent
+        width: root.visualIconSize + 6
+        height: width
+        source: root.appIcon.length > 0 ? "image://theme/" + encodeURIComponent(root.appIcon) : ""
+        sourceSize: Qt.size(96, 96)
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+        mipmap: true
+    }
+
     SystemIcon {
-        visible: root.iconName.length > 0
+        visible: root.iconName.length > 0 && root.appIcon.length === 0
         anchors.centerIn: parent
         width: root.visualIconSize
         height: width

@@ -49,7 +49,6 @@ Item {
     }
     Rectangle {
         anchors.left:sidebar.right; anchors.right:parent.right; anchors.top:parent.top; anchors.bottom:parent.bottom; color:Controller.darkTheme?Controller.themeColor("#0B1818", Controller.themeMode, Controller.darkTheme):Controller.themeColor("#EFF5F1", Controller.themeMode, Controller.darkTheme)
-        Image { anchors.fill:parent; source:Controller.wallpaperUrl.length?Controller.wallpaperUrl:Product.wallpaperUrl; fillMode:Image.PreserveAspectCrop; sourceSize:Qt.size(1200,800); opacity:Controller.darkTheme?0.24:0.09; clip:true }
         SettingsScrollView {
             id:scroll; objectName:"settingsScroll"; anchors.fill:parent; anchors.margins:12; contentHeight:body.implicitHeight
             ColumnLayout {

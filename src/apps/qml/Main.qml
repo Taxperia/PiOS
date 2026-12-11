@@ -24,7 +24,7 @@ ApplicationWindow {
     palette.button: UiStyle.color("#1A2823", UiStyle.dark, UiStyle.mode)
     palette.buttonText: UiStyle.color("#F2F7F4", UiStyle.dark, UiStyle.mode)
     palette.highlight: UiStyle.accent
-    palette.highlightedText: "#082C17"
+    palette.highlightedText: "#FFFFFF"
     background: Rectangle { radius: root.maximized ? 0 : 12; color: UiStyle.color("#0E1715", UiStyle.dark, UiStyle.mode); border.color: UiStyle.color("#465750", UiStyle.dark, UiStyle.mode) }
     header: Rectangle {
         height: 46; color: UiStyle.color("#101A17", UiStyle.dark, UiStyle.mode)
