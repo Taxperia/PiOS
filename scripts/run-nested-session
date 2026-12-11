@@ -112,10 +112,10 @@ cp "$project_dir/data/fidan-mimeapps.list" "$config_home/fidan-mimeapps.list"
 mkdir -p "$config_home/qt6ct" "$config_home/qterminal.org" "$config_home/pcmanfm-qt/default"
 sed "s|/usr/share/fidan/themes|$project_dir/data/themes|g" \
     "$project_dir/data/qt6ct/qt6ct.conf" > "$config_home/qt6ct/qt6ct.conf"
-if ! grep -q '^ConfigVersion=3$' "$config_home/qterminal.org/qterminal.ini" 2>/dev/null; then
+if ! grep -q '^ConfigVersion=4$' "$config_home/qterminal.org/qterminal.ini" 2>/dev/null; then
     cp "$project_dir/data/qterminal/qterminal.ini" "$config_home/qterminal.org/qterminal.ini"
 fi
-if ! grep -q '^ConfigVersion=3$' "$config_home/pcmanfm-qt/default/settings.conf" 2>/dev/null; then
+if ! grep -q '^ConfigVersion=4$' "$config_home/pcmanfm-qt/default/settings.conf" 2>/dev/null; then
     cp "$project_dir/data/pcmanfm-qt/settings.conf" "$config_home/pcmanfm-qt/default/settings.conf"
 fi
 

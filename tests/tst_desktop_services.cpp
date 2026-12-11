@@ -2,6 +2,7 @@
 #include "DesktopServices.h"
 #include "ShellController.h"
 #include "NotificationService.h"
+#include "../common/ThemeIconProvider.h"
 #include <QtTest>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -189,6 +190,7 @@ esac
         ShellController controller(true, true); controller.setDarkTheme(dark);
         DesktopServices services(true); NotificationService notifications;
         QQmlEngine engine; QStringList warnings;
+        engine.addImageProvider(QStringLiteral("theme"), new ThemeIconProvider);
         connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) { for (const auto &e : errors) warnings.append(e.toString()); });
         engine.rootContext()->setContextProperty("Controller", &controller);
         engine.rootContext()->setContextProperty("DesktopServices", &services);

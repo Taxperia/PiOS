@@ -10,8 +10,43 @@ Item {
     implicitWidth: 22
     implicitHeight: 22
 
+    // Papirus symbolic icons for the system glyphs; names without an entry
+    // keep the drawn fallback below.
+    readonly property var themeNames: ({
+        "apps": "view-app-grid", "grid": "view-grid", "battery": "battery-good", "bell": "notifications",
+        "bluetooth": "bluetooth-active", "chip": "cpu", "board": "cpu", "clipboard": "edit-paste",
+        "code": "applications-development", "display": "video-display", "monitor": "video-display",
+        "education": "applications-education", "file": "text-x-generic", "folder": "folder",
+        "new-folder": "folder-new", "globe": "web-browser", "home": "go-home", "lock": "system-lock-screen",
+        "media": "applications-multimedia", "media-play": "media-playback-start", "play": "media-playback-start",
+        "pause": "media-playback-pause", "next": "media-skip-forward", "previous": "media-skip-backward",
+        "menu": "open-menu", "microphone": "audio-input-microphone",
+        "microphone-muted": "microphone-sensitivity-muted", "moon": "weather-clear-night",
+        "sun": "display-brightness", "music": "audio-x-generic", "palette": "preferences-desktop-theme",
+        "personalize": "preferences-desktop-theme", "picture": "image-x-generic", "pin": "view-pin",
+        "power": "system-shutdown", "restart": "system-reboot", "refresh": "view-refresh",
+        "preferences": "preferences-other", "recent": "document-open-recent", "search": "system-search",
+        "select": "edit-select-all", "settings": "emblem-system", "sort": "view-sort-ascending",
+        "store": "system-software-install", "temperature": "sensors-temperature",
+        "terminal": "utilities-terminal", "user": "avatar-default", "volume": "audio-volume-high",
+        "volume-muted": "audio-volume-muted", "wifi": "network-wireless", "bolt": "battery-full",
+        "window": "preferences-system"
+    })
+    readonly property string themeName: themeNames[name] !== undefined ? themeNames[name] + "-symbolic" : ""
+
+    Image {
+        anchors.fill: parent
+        visible: root.themeName.length > 0
+        source: visible ? "image://theme/" + root.themeName + "?color=" + root.color.toString().substring(1) : ""
+        sourceSize: Qt.size(Math.max(16, Math.round(width * 2)), Math.max(16, Math.round(height * 2)))
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+        mipmap: true
+    }
+
     Canvas {
         id: canvas
+        visible: root.themeName.length === 0
         anchors.fill: parent
         antialiasing: true
 

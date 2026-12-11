@@ -547,20 +547,23 @@ void ShellController::openTerminal()
 {
     // Keep QTerminal's look in step with the desktop theme. Older PiOS
     // profiles also get the current font and layout defaults once.
+    // QSettings maps top-level keys to QTerminal's [General] section; a
+    // "General/" prefix would write a separate "[%General]" group instead.
     if (!m_mockMode) {
         QSettings terminal(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
                                + QStringLiteral("/qterminal.org/qterminal.ini"),
                            QSettings::IniFormat);
-        if (terminal.value(QStringLiteral("Fidan/ConfigVersion")).toInt() < 3) {
-            terminal.setValue(QStringLiteral("General/fontFamily"), QStringLiteral("DejaVu Sans Mono"));
-            terminal.setValue(QStringLiteral("General/fontSize"), 11);
-            terminal.setValue(QStringLiteral("General/HideTabBarWithOneTab"), true);
-            terminal.setValue(QStringLiteral("General/MenuVisible"), false);
-            terminal.setValue(QStringLiteral("General/TerminalMargin"), 10);
-            terminal.setValue(QStringLiteral("General/TerminalTransparency"), 0);
-            terminal.setValue(QStringLiteral("Fidan/ConfigVersion"), 3);
+        if (terminal.value(QStringLiteral("Fidan/ConfigVersion")).toInt() < 4) {
+            terminal.remove(QStringLiteral("General"));
+            terminal.setValue(QStringLiteral("fontFamily"), QStringLiteral("DejaVu Sans Mono"));
+            terminal.setValue(QStringLiteral("fontSize"), 11);
+            terminal.setValue(QStringLiteral("HideTabBarWithOneTab"), true);
+            terminal.setValue(QStringLiteral("MenuVisible"), false);
+            terminal.setValue(QStringLiteral("TerminalMargin"), 10);
+            terminal.setValue(QStringLiteral("TerminalTransparency"), 0);
+            terminal.setValue(QStringLiteral("Fidan/ConfigVersion"), 4);
         }
-        terminal.setValue(QStringLiteral("General/colorScheme"),
+        terminal.setValue(QStringLiteral("colorScheme"),
                           m_darkTheme ? QStringLiteral("PiOS-Dark") : QStringLiteral("PiOS-Light"));
         terminal.sync();
     }

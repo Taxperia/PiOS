@@ -80,6 +80,23 @@ private slots:
         controller.setThemeMode("green");QCOMPARE(controller.themeMode(),"dark");
         ShellController restored(true,true);QCOMPARE(restored.themeMode(),"dark");
     }
+    void terminalProfileFollowsThemeInGeneralSection() {
+        const QByteArray path=qgetenv("PATH");qputenv("PATH","/nonexistent");
+        const auto restore=qScopeGuard([&]{qputenv("PATH",path);});
+        QVERIFY(QDir().mkpath(home.filePath("qterminal.org")));
+        const QString ini=home.filePath("qterminal.org/qterminal.ini");
+        {QFile file(ini);QVERIFY(file.open(QIODevice::WriteOnly));file.write("[General]\ncolorScheme=DarkPastels\nfontFamily=Hack\n\n[%General]\ncolorScheme=Stale\n\n[Fidan]\nConfigVersion=3\n");}
+        ShellController controller(true,false);controller.setThemeMode("dark");controller.openTerminal();
+        QFile file(ini);QVERIFY(file.open(QIODevice::ReadOnly));const QString text=QString::fromUtf8(file.readAll());
+        QVERIFY2(!text.contains("[%General]"),qPrintable(text));
+        QSettings terminal(ini,QSettings::IniFormat);
+        QCOMPARE(terminal.value("colorScheme").toString(),"PiOS-Dark");
+        QCOMPARE(terminal.value("fontFamily").toString(),"DejaVu Sans Mono");
+        QCOMPARE(terminal.value("Fidan/ConfigVersion").toInt(),4);
+        controller.setThemeMode("light");controller.openTerminal();terminal.sync();
+        QCOMPARE(terminal.value("colorScheme").toString(),"PiOS-Light");
+        controller.setThemeMode("dark");
+    }
     void welcomeResumesAndKeepsUserPreferences() {
         qputenv("PATH", "/nonexistent"); // Read-only controller test; do not start desktop helper processes.
         ShellController first(false, false);

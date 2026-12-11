@@ -30,30 +30,6 @@ QPixmap ThemeIconProvider::requestPixmap(const QString &id, QSize *size, const Q
         && QSettings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
             + QStringLiteral("/fidan/shell.conf"), QSettings::IniFormat).value(QStringLiteral("appearance/darkTheme"), true).toBool());
     QIcon::setThemeName(dark ? QStringLiteral("Papirus-Dark") : QStringLiteral("Papirus"));
-    if (iconName == QStringLiteral("folder") || iconName.startsWith(QStringLiteral("folder-"))) {
-        const QSize target = requestedSize.isValid() ? requestedSize : QSize(64, 64);
-        QPixmap folder(target); folder.fill(Qt::transparent);
-        QPainter painter(&folder); painter.setRenderHint(QPainter::Antialiasing);
-        painter.scale(target.width() / 64.0, target.height() / 64.0);
-        painter.setPen(Qt::NoPen); painter.setBrush(QColor(QStringLiteral("#4CBF78")));
-        painter.drawRoundedRect(QRectF(7, 12, 24, 16), 3, 3);
-        painter.drawRoundedRect(QRectF(7, 19, 50, 34), 4, 4);
-        painter.setBrush(QColor(QStringLiteral("#8CDEAA")));
-        painter.drawRoundedRect(QRectF(7, 25, 50, 29), 4, 4);
-        painter.setBrush(QColor(QStringLiteral("#245A3A")));
-        if (iconName.contains(QStringLiteral("videos"))) {
-            QPolygonF triangle; triangle << QPointF(28,33) << QPointF(28,46) << QPointF(40,39.5);
-            painter.drawPolygon(triangle);
-        } else if (iconName.contains(QStringLiteral("music"))) {
-            painter.drawEllipse(QRectF(24,40,9,7)); painter.drawRect(QRectF(31,31,3,13)); painter.drawRect(QRectF(32,31,8,3));
-        } else {
-            painter.drawRoundedRect(QRectF(25,34,14,10), 1.5, 1.5);
-            painter.setPen(QPen(QColor(QStringLiteral("#D4F4DD")), 2));
-            painter.drawLine(QPointF(28,38), QPointF(36,38));
-        }
-        if (size) *size = target;
-        return folder;
-    }
     QIcon icon = lookupDesktopIcon(id.section(QLatin1Char('?'), 0, 0));
     if (icon.isNull()) icon = lookupDesktopIcon(iconName);
     if (icon.isNull()) icon = lookupDesktopIcon(QStringLiteral("application-x-executable"));
@@ -65,10 +41,10 @@ QPixmap ThemeIconProvider::requestPixmap(const QString &id, QSize *size, const Q
         QPainter painter(&pixmap);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(QStringLiteral("#315F46")));
+        painter.setBrush(QColor(QStringLiteral("#4A4A4A")));
         painter.drawRoundedRect(pixmap.rect().adjusted(1, 1, -1, -1), target.width() / 5.0,
                                 target.height() / 5.0);
-        painter.setBrush(QColor(QStringLiteral("#EAF7EF")));
+        painter.setBrush(QColor(QStringLiteral("#F2F2F2")));
         const int unit = qMax(2, qMin(target.width(), target.height()) / 6);
         const int gap = qMax(2, unit / 2);
         const int left = (target.width() - unit * 2 - gap) / 2;
@@ -80,10 +56,20 @@ QPixmap ThemeIconProvider::requestPixmap(const QString &id, QSize *size, const Q
             }
         }
     }
+    // Symbolic icons are monochrome: tint them with the theme text colour, or
+    // with an explicit "color=RRGGBB" / "color=AARRGGBB" query value (QML's
+    // colour string without '#').
+    QColor tint(dark ? "#F2F2F2" : "#1F1F1F");
+    for (const QString &part : id.section(QLatin1Char('?'), 1).split(QLatin1Char('&'), Qt::SkipEmptyParts)) {
+        if (!part.startsWith(QStringLiteral("color="))) continue;
+        const QString hex = QUrl::fromPercentEncoding(part.mid(6).toUtf8()).remove(QLatin1Char('#'));
+        const QColor requested(QLatin1Char('#') + hex);
+        if ((hex.size() == 6 || hex.size() == 8) && requested.isValid()) tint = requested;
+    }
     if (iconName.endsWith(QStringLiteral("-symbolic")) && !pixmap.isNull()) {
         QPainter painter(&pixmap);
         painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        painter.fillRect(pixmap.rect(), QColor(dark ? "#F2F7F4" : "#18261F"));
+        painter.fillRect(pixmap.rect(), tint);
     }
     if (size) *size = pixmap.size();
     return pixmap;

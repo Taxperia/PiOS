@@ -21,6 +21,11 @@ FocusScope {
         if (allPaths.indexOf(selectionAnchor) < 0) selectionAnchor = ""
     }
     function clearSelection() { selectedPaths = []; selectionAnchor = "" }
+    // A press on the desktop closes the launcher and quick settings.
+    function dismissPopups() {
+        if (Controller.launcherVisible) Controller.launcherVisible = false
+        if (Controller.quickSettingsVisible) Controller.quickSettingsVisible = false
+    }
     function select(path, modifiers) {
         let paths = selectedPaths.slice()
         if ((modifiers & Qt.ShiftModifier) && selectionAnchor.length) {
@@ -84,6 +89,7 @@ FocusScope {
         property bool selecting: false
         onPressed: function(mouse) {
             root.forceActiveFocus()
+            root.dismissPopups()
             origin = Qt.point(mouse.x,mouse.y); end = origin
             baseSelection = mouse.modifiers & (Qt.ControlModifier | Qt.ShiftModifier) ? root.selectedPaths.slice() : []
             if (!baseSelection.length) root.clearSelection()
@@ -187,6 +193,7 @@ FocusScope {
                 drag.target: DesktopFiles.busy ? null : dragProxy
                 onPressed: function(mouse) {
                     root.forceActiveFocus()
+                    root.dismissPopups()
                     icon.wasDragged = false
                     icon.wasSelected = icon.selected
                     if (!icon.wasSelected) root.select(icon.path,mouse.modifiers)

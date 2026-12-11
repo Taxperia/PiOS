@@ -221,7 +221,8 @@ target_link_libraries(fidan-settings-tests PRIVATE Qt6::Concurrent Qt6::Network)
 qt_add_executable(fidan-desktop-services-tests tst_desktop_services.cpp
     ${PROJECT_SOURCE_DIR}/src/shell/DesktopServices.cpp ${PROJECT_SOURCE_DIR}/src/shell/DesktopServices.h
     ${PROJECT_SOURCE_DIR}/src/shell/ShellController.cpp ${PROJECT_SOURCE_DIR}/src/shell/ShellController.h
-    ${PROJECT_SOURCE_DIR}/src/shell/NotificationService.cpp ${PROJECT_SOURCE_DIR}/src/shell/NotificationService.h)
+    ${PROJECT_SOURCE_DIR}/src/shell/NotificationService.cpp ${PROJECT_SOURCE_DIR}/src/shell/NotificationService.h
+    ${PROJECT_SOURCE_DIR}/src/common/ThemeIconProvider.cpp ${PROJECT_SOURCE_DIR}/src/common/ThemeIconProvider.h)
 target_include_directories(fidan-desktop-services-tests PRIVATE ${PROJECT_SOURCE_DIR}/src/shell)
 target_compile_definitions(fidan-desktop-services-tests PRIVATE FIDAN_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_link_libraries(fidan-desktop-services-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Test)
