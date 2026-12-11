@@ -1,3 +1,12 @@
+fidan-desktop (0.1.0~alpha8-1) unstable; urgency=medium
+
+  * Add PiProtect for memory, storage and large file cleanup and protection checks.
+  * Trust desktop launchers by content hash; open untrusted launchers as text.
+  * Let the store load extra root-owned catalogs and add 22 more apps.
+  * Ship kernel and network sysctl hardening defaults.
+
+ -- Project Fidan Maintainers <maintainers@project-fidan.invalid>  Sat, 12 Dec 2026 12:00:00 +0300
+
 fidan-desktop (0.1.0~alpha7-1) unstable; urgency=medium
 
   * Add a black Dark palette and retain the original appearance as Green.

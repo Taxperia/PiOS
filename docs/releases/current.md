@@ -1,17 +1,16 @@
-PiOS 0.1.0-alpha.7 adds separate Black Dark and Green appearances and improves sign-in feedback.
+PiOS 0.1.0-alpha.8 adds PiProtect, launcher protection, more store apps and kernel hardening.
 
 ## Değişiklikler
 
-- **Dark** siyah yüzeyler kullanır. Önceki yeşil görünüm **Green** adıyla korunur. Ayarlar → Kişiselleştirme bölümünden seçilir; ilk kurulumda da ikisi sunulur.
-- Eski sürümdeki Dark tercihi Green'e taşınır; mevcut masaüstü görünümü ve vurgu rengi korunur. Açık uygulamalar yeni temayı yeniden açılmadan alır.
-- Yerel hesap girişinde büyük/küçük harf ve baş/son boşluklar düzeltilir: `Taxperia` hesabı `taxperia` olarak denenir. Parola değiştirilmez.
-- Çok fazla giriş denemesinde bekleme süresi ekranda geri sayılır. Düğme beklerken kilitlenir; parola kendiliğinden tekrar gönderilmez. Sunucudaki deneme sınırı ve hesap yetki kontrolleri korunur.
-- Kaynak kodu düzenleme, dosyaların görevleri, test ve Pi'ye güncelleme adımları için Türkçe rehber eklendi: [kod düzenleme](../kod-duzenleme.md).
+- **PiProtect** eklendi: RAM kullanımını ve en çok bellek kullanan uygulamaları gösterir, önbelleği boşaltır. Önbellek, küçük resimler, çöp kutusu, kullanılmayan Flatpak çalışma zamanları, APT paketleri, günlükler ve eski loglar temizlenebilir. Büyük dosyaları bulup çöp kutusuna taşır. Koruma sayfası sistemdeki riskli ayarları listeler. Virüs taraması sonraki sürümlerde gelecek.
+- **Başlatıcı koruması:** masaüstüne veya İndirilenler'e konan `.desktop` dosyaları artık yalnızca çalıştırılabilir olduğu için çalışmaz. Güvenilmeyen başlatıcı metin düzenleyicide açılır. Dosyalar uygulamasında "Bu başlatıcıya güven ve çalıştır" seçeneği vardır.
+- **Mağaza:** 22 yeni uygulama eklendi (Flatseal, ClamTk, Pika Backup, Thonny, GParted ve diğerleri). Ek kataloglar `catalog.d` klasöründen okunur; yalnızca root'a ait dosyalar kabul edilir.
+- **Çekirdek sertleştirme:** ptrace, BPF, çekirdek adresleri, sembolik bağlantılar ve ağ yönlendirmeleri için güvenli varsayılanlar.
 
 ## Güncelleme
 
-Pi'de **Ayarlar → Sistem** üzerinden denetleyip kurun, ardından yeniden başlatın ve tarayıcıyı yenileyin. SD kartı yeniden yazmak gerekmez. Şu an giriş sınırına takıldıysanız bir dakika bekleyip kullanıcı adını `taxperia` yazarak tekrar deneyin.
+Pi'de **Ayarlar → Sistem** üzerinden denetleyip kurun, ardından yeniden başlatın. SD kartı yeniden yazmak gerekmez.
 
-Bu Release, Debian 13 amd64/arm64 paketlerini ve imzalı güncelleme manifestini içerir. Raspberry Pi için yeni IMG içermez. VirtualBox amd64 OVA, Pi IMG'sinden ayrı bir dosyadır; [VirtualBox belgesine](../virtualbox.md) bakın.
+Bu Release, Debian 13 amd64/arm64 paketlerini ve imzalı güncelleme manifestini içerir. Raspberry Pi için yeni IMG içermez.
 
 Release trust fingerprint: `1085 5324 032F 285A FB73 CCD4 C41F F807 5817 D3B6`.
