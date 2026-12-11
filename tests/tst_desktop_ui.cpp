@@ -2,6 +2,7 @@
 #include "DesktopModel.h"
 #include "FilesModel.h"
 #include "ThemeIconProvider.h"
+#include "../src/common/DesktopLaunch.h"
 #include <QtTest>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -142,6 +143,7 @@ private slots:
         const QString marker=directory.filePath("launched");
         write("c.desktop",("[Desktop Entry]\nType=Application\nName=App\nExec=/usr/bin/touch "+marker+"\n").toUtf8());
         QVERIFY(QFile::setPermissions(source,QFileDevice::ReadOwner|QFileDevice::WriteOwner|QFileDevice::ExeOwner));
+        QVERIFY(trustDesktopLauncher(source));
         drop({QUrl::fromLocalFile(source)},point(directory.filePath("Folder")),Qt::MoveAction);
         QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(source),3000); QTRY_VERIFY(!files->busy());
         files->setPath(directory.filePath("Folder")); QCOMPARE(files->rowCount(),1);

@@ -156,6 +156,20 @@ target_link_libraries(fidan-taskmanager-ui-tests PRIVATE Qt6::Core Qt6::Gui Qt6:
 add_test(NAME fidan-taskmanager-ui-tests COMMAND fidan-taskmanager-ui-tests)
 set_tests_properties(fidan-taskmanager-ui-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
+qt_add_executable(fidan-protect-tests
+    tst_protect.cpp
+    ${PROJECT_SOURCE_DIR}/src/protect/ProtectModel.cpp
+    ${PROJECT_SOURCE_DIR}/src/protect/ProtectModel.h
+    ${PROJECT_SOURCE_DIR}/src/common/AppStyle.h
+    ${PROJECT_SOURCE_DIR}/src/common/ThemeIconProvider.cpp
+    ${PROJECT_SOURCE_DIR}/src/common/ThemeIconProvider.h)
+target_include_directories(fidan-protect-tests PRIVATE ${PROJECT_SOURCE_DIR}/src/protect ${PROJECT_SOURCE_DIR}/src/common)
+target_compile_definitions(fidan-protect-tests PRIVATE FIDAN_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(fidan-protect-tests PRIVATE Qt6::Concurrent Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+add_test(NAME fidan-protect-tests COMMAND fidan-protect-tests)
+set_tests_properties(fidan-protect-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+add_test(NAME fidan-protect-helper-tests COMMAND ${FIDAN_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/test_protect_helper.py)
+
 add_test(NAME fidan-nested-launcher-security-tests COMMAND ${FIDAN_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/test_nested_launcher.py)
 
 qt_add_executable(fidan-desktop-ui-tests

@@ -7,3 +7,8 @@ usr/share/icons/hicolor/scalable/apps/org.fidan.Pdf.svg
 usr/share/icons/hicolor/scalable/apps/org.fidan.Calculator.svg
 usr/share/icons/hicolor/scalable/apps/org.fidan.Clock.svg
 usr/share/icons/hicolor/scalable/apps/org.fidan.Calendar.svg
+usr/bin/fidan-protect
+usr/libexec/fidan/protect-helper
+usr/share/polkit-1/actions/org.fidan.protect.policy
+usr/share/applications/org.fidan.Protect.desktop
+usr/share/icons/hicolor/scalable/apps/org.fidan.Protect.svg

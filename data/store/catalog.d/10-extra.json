@@ -1,0 +1,410 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "name": "Flatseal",
+      "summary": "Flatpak uygulamalarının izinlerini gözden geçir ve kısıtla.",
+      "category": "Security",
+      "icon": "com.github.tchx84.Flatseal",
+      "source": "flatpak",
+      "id": "com.github.tchx84.Flatseal",
+      "description": "Flatpak uygulamalarının dosya, cihaz ve ağ izinlerini tek ekrandan gör ve daralt. PiProtect'in izin uyarılarıyla birlikte kullanılabilir.",
+      "features": [
+        "Uygulama izinleri",
+        "Dosya erişimi kısıtlama",
+        "Sıfırlama"
+      ],
+      "website": "https://flathub.org/apps/com.github.tchx84.Flatseal",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "ClamTk",
+      "summary": "ClamAV tabanlı dosya ve klasör virüs taraması.",
+      "category": "Security",
+      "icon": "com.gitlab.davem.ClamTk",
+      "source": "flatpak",
+      "id": "com.gitlab.davem.ClamTk",
+      "description": "ClamAV motorunu kullanarak dosyaları ve klasörleri tarar. İmza veritabanı ayrıca indirilir; gerçek zamanlı koruma sağlamaz.",
+      "features": [
+        "İsteğe bağlı tarama",
+        "Karantina",
+        "İmza güncelleme"
+      ],
+      "website": "https://flathub.org/apps/com.gitlab.davem.ClamTk",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "Pika Backup",
+      "summary": "Kişisel dosyalarını şifreli ve artımlı olarak yedekle.",
+      "category": "System",
+      "icon": "org.gnome.World.PikaBackup",
+      "source": "flatpak",
+      "id": "org.gnome.World.PikaBackup",
+      "description": "BorgBackup tabanlı artımlı ve şifreli yedekler oluşturur. Harici disk veya uzak sunucuya yedekleme yapılabilir.",
+      "features": [
+        "Şifreli yedek",
+        "Zamanlanmış yedek",
+        "Geri yükleme"
+      ],
+      "website": "https://flathub.org/apps/org.gnome.World.PikaBackup",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "qBittorrent",
+      "summary": "Açık kaynaklı, reklamsız BitTorrent istemcisi.",
+      "category": "Internet",
+      "icon": "org.qbittorrent.qBittorrent",
+      "source": "flatpak",
+      "id": "org.qbittorrent.qBittorrent",
+      "description": "Torrent dosyalarını ve magnet bağlantılarını indirir. Yalnızca indirme hakkına sahip olduğun içerikler için kullan.",
+      "features": [
+        "Arama eklentileri",
+        "Bant genişliği sınırı",
+        "RSS"
+      ],
+      "website": "https://flathub.org/apps/org.qbittorrent.qBittorrent",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "ungoogled-chromium",
+      "summary": "Google hizmetlerine bağlantıları kaldırılmış Chromium.",
+      "category": "Internet",
+      "icon": "io.github.ungoogled_software.ungoogled_chromium",
+      "source": "flatpak",
+      "id": "io.github.ungoogled_software.ungoogled_chromium",
+      "description": "Chromium tabanlı, Google'a bağlı hizmetleri ve izlemeyi azaltılmış bir tarayıcı.",
+      "features": [
+        "Gizlilik odaklı",
+        "Chromium uyumluluğu",
+        "Sekmeli tarama"
+      ],
+      "website": "https://flathub.org/apps/io.github.ungoogled_software.ungoogled_chromium",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "mpv",
+      "summary": "Hafif ve hızlı medya oynatıcı.",
+      "category": "Multimedia",
+      "icon": "io.mpv.Mpv",
+      "source": "flatpak",
+      "id": "io.mpv.Mpv",
+      "description": "Neredeyse tüm ses ve video biçimlerini oynatan, klavyeyle yönetilen minimal bir oynatıcı.",
+      "features": [
+        "Donanım hızlandırma",
+        "Altyazılar",
+        "Betik desteği"
+      ],
+      "website": "https://flathub.org/apps/io.mpv.Mpv",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "Shotcut",
+      "summary": "Zaman çizelgeli video düzenleyici.",
+      "category": "Multimedia",
+      "icon": "org.shotcut.Shotcut",
+      "source": "flatpak",
+      "id": "org.shotcut.Shotcut",
+      "description": "Çok izli zaman çizelgesi, efektler ve geniş biçim desteğiyle video düzenle.",
+      "features": [
+        "Çok izli düzenleme",
+        "Filtreler",
+        "4K desteği"
+      ],
+      "website": "https://flathub.org/apps/org.shotcut.Shotcut",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "Rhythmbox",
+      "summary": "Müzik kütüphaneni düzenle ve dinle.",
+      "category": "Multimedia",
+      "icon": "org.gnome.Rhythmbox3",
+      "source": "flatpak",
+      "id": "org.gnome.Rhythmbox3",
+      "description": "Yerel müzik kütüphanesini düzenler; internet radyosu ve podcast dinlemeyi destekler.",
+      "features": [
+        "Müzik kütüphanesi",
+        "İnternet radyosu",
+        "Çalma listeleri"
+      ],
+      "website": "https://flathub.org/apps/org.gnome.Rhythmbox3",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "EasyEffects",
+      "summary": "PipeWire için ses efektleri ve ekolayzer.",
+      "category": "Multimedia",
+      "icon": "com.github.wwmm.easyeffects",
+      "source": "flatpak",
+      "id": "com.github.wwmm.easyeffects",
+      "description": "Hoparlör ve mikrofon için ekolayzer, gürültü azaltma ve sıkıştırıcı uygular.",
+      "features": [
+        "Ekolayzer",
+        "Gürültü azaltma",
+        "Ön ayarlar"
+      ],
+      "website": "https://flathub.org/apps/com.github.wwmm.easyeffects",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "darktable",
+      "summary": "RAW fotoğraf düzenleme ve arşivleme.",
+      "category": "Graphics",
+      "icon": "org.darktable.Darktable",
+      "source": "flatpak",
+      "id": "org.darktable.Darktable",
+      "description": "Fotoğrafçılar için tahribatsız RAW geliştirme ve fotoğraf kütüphanesi.",
+      "features": [
+        "RAW geliştirme",
+        "Toplu düzenleme",
+        "Etiketleme"
+      ],
+      "website": "https://flathub.org/apps/org.darktable.Darktable",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "Pinta",
+      "summary": "Kolay kullanımlı resim düzenleyici.",
+      "category": "Graphics",
+      "icon": "com.github.PintaProject.Pinta",
+      "source": "flatpak",
+      "id": "com.github.PintaProject.Pinta",
+      "description": "Katmanlar, efektler ve temel çizim araçlarıyla hızlı resim düzenle.",
+      "features": [
+        "Katmanlar",
+        "Efektler",
+        "Sınırsız geri al"
+      ],
+      "website": "https://flathub.org/apps/com.github.PintaProject.Pinta",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "Xournal++",
+      "summary": "El yazısı notlar ve PDF üzerine işaretleme.",
+      "category": "Office",
+      "icon": "com.github.xournalpp.xournalpp",
+      "source": "flatpak",
+      "id": "com.github.xournalpp.xournalpp",
+      "description": "Kalem tabletiyle not al, PDF belgelerine yaz ve çizim ekle.",
+      "features": [
+        "El yazısı notlar",
+        "PDF işaretleme",
+        "LaTeX"
+      ],
+      "website": "https://flathub.org/apps/com.github.xournalpp.xournalpp",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "Foliate",
+      "summary": "EPUB ve e-kitapları rahatça oku.",
+      "category": "Office",
+      "icon": "com.github.johnfactotum.Foliate",
+      "source": "flatpak",
+      "id": "com.github.johnfactotum.Foliate",
+      "description": "EPUB, MOBI ve diğer e-kitap biçimlerini düzenlenebilir sayfa görünümüyle okur.",
+      "features": [
+        "EPUB okuma",
+        "Not ve vurgular",
+        "Sözlük"
+      ],
+      "website": "https://flathub.org/apps/com.github.johnfactotum.Foliate",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "Okular",
+      "summary": "PDF, EPUB ve belge görüntüleyici.",
+      "category": "Office",
+      "icon": "org.kde.okular",
+      "source": "flatpak",
+      "id": "org.kde.okular",
+      "description": "PDF, EPUB, DjVu ve görüntü dosyalarını açar; açıklama ve form doldurma destekler.",
+      "features": [
+        "Belge görüntüleme",
+        "Açıklamalar",
+        "Form doldurma"
+      ],
+      "website": "https://flathub.org/apps/org.kde.okular",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "ONLYOFFICE",
+      "summary": "Microsoft Office uyumlu ofis paketi.",
+      "category": "Office",
+      "icon": "org.onlyoffice.desktopeditors",
+      "source": "flatpak",
+      "id": "org.onlyoffice.desktopeditors",
+      "description": "DOCX, XLSX ve PPTX belgelerini yüksek uyumlulukla düzenler.",
+      "features": [
+        "Belge",
+        "Tablo",
+        "Sunum"
+      ],
+      "website": "https://flathub.org/apps/org.onlyoffice.desktopeditors",
+      "architectures": [
+        "amd64"
+      ]
+    },
+    {
+      "name": "KiCad",
+      "summary": "Elektronik şema ve PCB tasarımı.",
+      "category": "Tools & Makers",
+      "icon": "org.kicad.KiCad",
+      "source": "flatpak",
+      "id": "org.kicad.KiCad",
+      "description": "Şema çizimi, baskılı devre kartı tasarımı ve 3B görüntüleme için elektronik tasarım paketi.",
+      "features": [
+        "Şema",
+        "PCB yerleşimi",
+        "3B görüntüleme"
+      ],
+      "website": "https://flathub.org/apps/org.kicad.KiCad",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "Raspberry Pi Imager",
+      "summary": "SD karta işletim sistemi yaz.",
+      "category": "Tools & Makers",
+      "icon": "org.raspberrypi.rpi-imager",
+      "source": "flatpak",
+      "id": "org.raspberrypi.rpi-imager",
+      "description": "Raspberry Pi işletim sistemi imajlarını SD kart ve USB belleklere yazar. Seçilen diskin tüm verisi silinir.",
+      "features": [
+        "İmaj yazma",
+        "Ön yapılandırma",
+        "Doğrulama"
+      ],
+      "website": "https://flathub.org/apps/org.raspberrypi.rpi-imager",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "RetroArch",
+      "summary": "Emülatörler ve oyun motorları için ön yüz.",
+      "category": "Games",
+      "icon": "org.libretro.RetroArch",
+      "source": "flatpak",
+      "id": "org.libretro.RetroArch",
+      "description": "Libretro çekirdekleriyle çok sayıda emülatörü tek arayüzde çalıştırır. Oyun dosyalarını yasal olarak edinmen gerekir.",
+      "features": [
+        "Çoklu emülatör",
+        "Kayıt durumları",
+        "Oyun kolu desteği"
+      ],
+      "website": "https://flathub.org/apps/org.libretro.RetroArch",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ]
+    },
+    {
+      "name": "Thonny",
+      "summary": "Yeni başlayanlar için Python geliştirme ortamı.",
+      "category": "Development",
+      "icon": "thonny",
+      "source": "apt",
+      "id": "thonny",
+      "desktopId": "org.thonny.Thonny.desktop",
+      "description": "Raspberry Pi eğitimlerinde kullanılan, adım adım hata ayıklayıcılı sade Python IDE.",
+      "features": [
+        "Python",
+        "Adım adım çalıştırma",
+        "Değişken görünümü"
+      ],
+      "website": "https://packages.debian.org/trixie/thonny"
+    },
+    {
+      "name": "GParted",
+      "summary": "Disk bölümlerini oluştur, boyutlandır ve biçimlendir.",
+      "category": "System",
+      "icon": "gparted",
+      "source": "apt",
+      "id": "gparted",
+      "desktopId": "gparted.desktop",
+      "description": "Disk bölümleri üzerinde işlem yapar. Yanlış işlem veri kaybına yol açabilir; önce yedek al.",
+      "features": [
+        "Bölüm boyutlandırma",
+        "Biçimlendirme",
+        "Bölüm tablosu"
+      ],
+      "website": "https://packages.debian.org/trixie/gparted"
+    },
+    {
+      "name": "Gufw",
+      "summary": "Basit grafik güvenlik duvarı yönetimi.",
+      "category": "Security",
+      "icon": "gufw",
+      "source": "apt",
+      "id": "gufw",
+      "desktopId": "gufw.desktop",
+      "description": "UFW güvenlik duvarını grafik arayüzle açar ve gelen bağlantılar için kurallar tanımlar.",
+      "features": [
+        "Güvenlik duvarı",
+        "Profil",
+        "Kural yönetimi"
+      ],
+      "website": "https://packages.debian.org/trixie/gufw"
+    },
+    {
+      "name": "htop",
+      "summary": "Terminalde etkileşimli işlem izleyici.",
+      "category": "System",
+      "icon": "utilities-system-monitor",
+      "source": "apt",
+      "id": "htop",
+      "desktopId": "htop.desktop",
+      "description": "İşlemcileri, belleği ve işlemleri terminalde renkli ve etkileşimli olarak gösterir.",
+      "features": [
+        "İşlem listesi",
+        "Ağaç görünümü",
+        "Kaynak grafikleri"
+      ],
+      "website": "https://packages.debian.org/trixie/htop"
+    }
+  ]
+}

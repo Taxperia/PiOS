@@ -65,6 +65,8 @@ public:
 
     void setFilter(const QString &value);
     Q_INVOKABLE void activate(int row);
+    Q_INVOKABLE bool isUntrustedLauncher(int row) const;
+    Q_INVOKABLE bool trustLauncher(int row);
     Q_INVOKABLE void setPath(const QString &path);
     Q_INVOKABLE void back();
     Q_INVOKABLE void forward();

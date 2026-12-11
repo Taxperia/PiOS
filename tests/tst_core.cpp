@@ -969,15 +969,33 @@ void CoreTest::refusesUntrustedDesktopLaunchers()
     QFile launcher(path); QVERIFY(launcher.open(QIODevice::WriteOnly));
     launcher.write(("[Desktop Entry]\nType=Application\nName=Invoice.pdf\nIcon=application-pdf\nExec=/usr/bin/touch " + capture + "\n").toUtf8()); launcher.close();
     QVERIFY(launcher.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner));
+    // A stand-in editor records what it was asked to open and exits at once;
+    // a real editor would keep the test's output pipe open after it finishes.
+    QTemporaryDir tools;
+    const QString edited = tools.filePath("edited");
+    QFile editor(tools.filePath("featherpad")); QVERIFY(editor.open(QIODevice::WriteOnly));
+    editor.write(("#!/bin/sh\nprintf '%s' \"$1\" > '" + edited + "'\n").toUtf8()); editor.close();
+    QVERIFY(editor.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    const QByteArray previousPath = qgetenv("PATH");
+    const auto restorePath = qScopeGuard([previousPath] { qputenv("PATH", previousPath); });
+    qputenv("PATH", tools.path().toUtf8() + ':' + previousPath);
     DesktopModel desktop(directory.path()); QCOMPARE(desktop.rowCount(), 1);
-    QVERIFY(!desktop.open(0)); QVERIFY(!QFile::exists(capture));
+    // Untrusted launchers open in the text editor so the user sees the command, but never execute.
+    QVERIFY(!launchDesktopShortcut(path)); QVERIFY(desktop.open(0));
+    QTRY_VERIFY(QFile::exists(edited));
+    { QFile result(edited); QVERIFY(result.open(QIODevice::ReadOnly)); QCOMPARE(QString::fromUtf8(result.readAll()), path); }
+    QVERIFY(!QFile::exists(capture));
     QVERIFY(launcher.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner | QFileDevice::WriteOther));
-    QVERIFY(!desktop.open(0)); QVERIFY(!QFile::exists(capture));
+    QVERIFY(!launchDesktopShortcut(path)); QVERIFY(!QFile::exists(capture));
     QVERIFY(launcher.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    // An executable bit alone (as kept by archive extraction) is not trust.
+    QVERIFY(!isTrustedDesktopLauncher(QFileInfo(path))); QVERIFY(!launchDesktopShortcut(path));
+    QVERIFY(!QFile::exists(capture));
+    QVERIFY(trustDesktopLauncher(path)); QVERIFY(isTrustedDesktopLauncher(QFileInfo(path)));
     const QString link = directory.filePath("shortcut.desktop"); QVERIFY(QFile::link(path, link));
     desktop.refresh();
     for (int row=0; row<desktop.rowCount(); ++row)
-        if (desktop.data(desktop.index(row), DesktopModel::PathRole).toString() == link) QVERIFY(!desktop.open(row));
+        if (desktop.data(desktop.index(row), DesktopModel::PathRole).toString() == link) QVERIFY(!launchDesktopShortcut(link));
     QVERIFY(!QFile::exists(capture));
     for (int row=0; row<desktop.rowCount(); ++row)
         if (desktop.data(desktop.index(row), DesktopModel::PathRole).toString() == path) QVERIFY(desktop.open(row));

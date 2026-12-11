@@ -54,6 +54,21 @@ elif command=='uninstall': state.unlink(missing_ok=True)
         write("apt-cache","#!/bin/sh\nprintf 'Version: 2.1\\nSize: 1024\\nInstalled-Size: 64\\nArchitecture: amd64\\n'\n");
     }
     void cleanupTestCase() { qputenv("PATH",originalPath); }
+    void additionalCatalogsExtendWithoutDuplicates() {
+        QTemporaryDir extra; QVERIFY(extra.isValid());
+        QFile file(extra.filePath("20-test.json")); QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(R"({"version":1,"apps":[
+            {"name":"Catalog Drop-in Test","summary":"s","category":"Tools","icon":"x","source":"flatpak","id":"org.fidan.DropInTest"},
+            {"name":"GIMP duplicate","summary":"s","category":"Graphics","icon":"x","source":"flatpak","id":"org.gimp.GIMP"},
+            {"name":"Trailing remove","summary":"s","category":"System","icon":"x","source":"apt","id":"coreutils-"}]})");
+        file.close();
+        qputenv("FIDAN_STORE_CATALOG_DIR",extra.path().toUtf8());
+        StoreModel model; QTRY_VERIFY(!model.busy());
+        qunsetenv("FIDAN_STORE_CATALOG_DIR");
+        model.setFilter("Catalog Drop-in Test"); QCOMPARE(model.rowCount(),1);
+        model.setFilter("GIMP"); QCOMPARE(model.rowCount(),1);
+        model.setFilter("Trailing remove"); QCOMPARE(model.rowCount(),0);
+    }
     void detailsSurviveFilteringAndVerifyProgress() {
         StoreModel model; QTRY_VERIFY(!model.busy()); QVERIFY(model.catalogSize()>=40);
         model.setFilter("GIMP"); QCOMPARE(model.rowCount(),1); model.selectEntry(0);

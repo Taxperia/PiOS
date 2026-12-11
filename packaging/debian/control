@@ -258,7 +258,12 @@ Depends:
  qml6-module-qtquick-dialogs,
  qml6-module-qtquick-layouts,
  libnotify-bin,
- tzdata
-Description: PiOS PDF viewer, calculator, clock and calendar
+ tzdata,
+ python3,
+ pkexec | policykit-1
+Description: PiOS PDF viewer, calculator, clock, calendar and PiProtect
  Native desktop utilities with PDF text search and navigation, arithmetic
  history, world clocks, stopwatch, countdown and a local event calendar.
+ .
+ PiProtect shows memory use, cleans caches and logs, finds large files and
+ reports protection status such as kernel hardening and untrusted launchers.
