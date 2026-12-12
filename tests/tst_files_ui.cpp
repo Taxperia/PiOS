@@ -15,6 +15,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest>
+#include <QScopeGuard>
 #include <memory>
 
 class FilesUiTest final : public QObject
@@ -38,6 +39,7 @@ private slots:
     void copiesMultipleFilesWithKeyboard();
     void opensPropertiesWithKeyboard();
     void dropsFileIntoFolder();
+    void extractsArchiveHere();
 
 private:
     std::unique_ptr<QTemporaryDir> directory;
@@ -46,6 +48,44 @@ private:
     QQuickWindow *window = nullptr;
 };
 
+
+void FilesUiTest::extractsArchiveHere()
+{
+    // A zip is recognised by content and handed to the archive manager with
+    // --extract-here; plain files are not offered the action.
+    QTemporaryDir bin;
+    const QString capture = bin.filePath(QStringLiteral("args"));
+    QFile tool(bin.filePath(QStringLiteral("lxqt-archiver")));
+    QVERIFY(tool.open(QIODevice::WriteOnly));
+    tool.write(QStringLiteral("#!/bin/sh\nprintf '%s\\n' \"$@\" > '%1'\n").arg(capture).toUtf8());
+    tool.close();
+    QVERIFY(tool.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    const QByteArray path = qgetenv("PATH");
+    qputenv("PATH", bin.path().toUtf8() + ':' + path);
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+
+    QFile zip(directory->filePath(QStringLiteral("photos.zip")));
+    QVERIFY(zip.open(QIODevice::WriteOnly));
+    zip.write(QByteArray::fromHex("504b0506000000000000000000000000000000000000"));
+    zip.close();
+    QVERIFY(files->createFile(QStringLiteral("notes.txt")));
+    files->refresh();
+    int archiveRow = -1, textRow = -1;
+    for (int row = 0; row < files->rowCount(); ++row) {
+        if (files->entryName(row) == QStringLiteral("photos.zip")) archiveRow = row;
+        if (files->entryName(row) == QStringLiteral("notes.txt")) textRow = row;
+    }
+    QVERIFY(archiveRow >= 0 && textRow >= 0);
+    QVERIFY(files->isArchive(archiveRow));
+    QVERIFY(!files->isArchive(textRow));
+    QVERIFY(!files->extractHere(textRow));
+    QVERIFY(files->extractHere(archiveRow));
+    QTRY_VERIFY(QFileInfo::exists(capture));
+    QFile args(capture);
+    QVERIFY(args.open(QIODevice::ReadOnly));
+    QCOMPARE(QString::fromUtf8(args.readAll()).split('\n', Qt::SkipEmptyParts),
+             QStringList({QStringLiteral("--extract-here"), zip.fileName()}));
+}
 
 void FilesUiTest::dropsFileIntoFolder()
 {

@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QLocale>
+#include <QMimeDatabase>
 #include <QProcess>
 #include "../common/DesktopLaunch.h"
 #include <QStandardPaths>
@@ -178,6 +179,40 @@ bool FilesModel::trustLauncher(int row)
     permissions &= ~(QFileDevice::WriteGroup | QFileDevice::WriteOther);
     if (!file.setPermissions(permissions) || !trustDesktopLauncher(entry.absoluteFilePath())) {
         setError(tr("Başlatıcıya güvenilemedi."));
+        return false;
+    }
+    return true;
+}
+
+bool FilesModel::isArchive(int row) const
+{
+    if (!validRow(row) || inTrash()) return false;
+    const QFileInfo entry = m_visible.at(row);
+    if (!entry.isFile()) return false;
+    const QMimeType mime = QMimeDatabase().mimeTypeForFile(entry);
+    static const QStringList archives {
+        QStringLiteral("application/zip"), QStringLiteral("application/x-7z-compressed"),
+        QStringLiteral("application/x-tar"), QStringLiteral("application/x-compressed-tar"),
+        QStringLiteral("application/x-bzip2-compressed-tar"), QStringLiteral("application/x-xz-compressed-tar"),
+        QStringLiteral("application/x-zstd-compressed-tar"), QStringLiteral("application/vnd.rar"),
+        QStringLiteral("application/x-rar"), QStringLiteral("application/gzip"),
+        QStringLiteral("application/x-bzip2"), QStringLiteral("application/x-xz")
+    };
+    for (const QString &type : archives)
+        if (mime.inherits(type)) return true;
+    return false;
+}
+
+// Extract next to the archive with the shipped archive manager. It creates a
+// folder when the archive has several top-level entries.
+bool FilesModel::extractHere(int row)
+{
+    if (!isArchive(row)) return false;
+    const QFileInfo entry = m_visible.at(row);
+    if (!startDesktopProcess(QStringLiteral("lxqt-archiver"),
+                             {QStringLiteral("--extract-here"), entry.absoluteFilePath()},
+                             entry.absolutePath())) {
+        setError(tr("Arşiv yöneticisi açılamadı."));
         return false;
     }
     return true;

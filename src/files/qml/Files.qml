@@ -397,6 +397,11 @@ ApplicationWindow {
             visible: root.menuIndex >= 0 && filesBackend.isUntrustedLauncher(root.menuIndex); height: visible ? implicitHeight : 0
             onTriggered: if (filesBackend.trustLauncher(root.menuIndex)) filesBackend.activate(root.menuIndex)
         }
+        DarkMenuItem {
+            text: qsTr("Buraya çıkar")
+            visible: root.menuIndex >= 0 && filesBackend.isArchive(root.menuIndex); height: visible ? implicitHeight : 0
+            onTriggered: filesBackend.extractHere(root.menuIndex)
+        }
         DarkMenuItem { text: qsTr("Copy"); enabled: !filesBackend.inTrash && !filesBackend.busy; onTriggered: filesBackend.copyEntries(root.selection(), false) }
         DarkMenuItem { text: qsTr("Cut"); enabled: !filesBackend.inTrash && !filesBackend.busy; onTriggered: filesBackend.copyEntries(root.selection(), true) }
         DarkMenuItem { text: qsTr("Restore"); visible: filesBackend.inTrash; enabled: !filesBackend.busy; onTriggered: filesBackend.restoreEntries(root.selection()) }
