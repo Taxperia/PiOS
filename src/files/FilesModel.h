@@ -59,6 +59,7 @@ public:
     Q_INVOKABLE void refreshClipboard();
     Q_INVOKABLE void dropUrls(const QList<QUrl> &urls, const QString &destination, bool move);
     Q_INVOKABLE QList<QUrl> entryUrls(const QVariantList &rows) const;
+    Q_INVOKABLE QVariantList rowsForPaths(const QStringList &paths);
     Q_INVOKABLE void trashEntries(const QVariantList &rows, bool permanently = false);
     Q_INVOKABLE void restoreEntries(const QVariantList &rows);
     Q_INVOKABLE QVariantMap properties(int row) const;

@@ -44,12 +44,12 @@ Transparency=false
 
 [Color2]
 Bold=false
-Color=30,138,76
+Color=75,68,163
 Transparency=false
 
 [Color2Intense]
 Bold=true
-Color=39,163,92
+Color=103,89,184
 Transparency=false
 
 [Color3]

@@ -20,4 +20,5 @@ usr/share/qtermwidget6/color-schemes/PiOS-Dark.colorscheme
 usr/share/qtermwidget6/color-schemes/PiOS-Light.colorscheme
 etc/xdg/pcmanfm-qt
 usr/share/fidan/themes
+usr/share/themes/Fidan
 usr/share/xdg-desktop-portal/fidan-portals.conf

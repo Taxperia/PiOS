@@ -15,6 +15,8 @@ GlassPanel {
     signal dismissed
 
     property bool sortMenuVisible: false
+    property var selectedPaths: []
+    readonly property bool fileMenu: selectedPaths.length > 0
     onVisibleChanged: if (visible) DesktopFiles.refreshClipboard()
     readonly property string sortedBy: DesktopItems.sortMode
     readonly property bool submenuOnLeft: parent && x + width * 2 > parent.width
@@ -29,7 +31,15 @@ GlassPanel {
     }
 
     function run(action) {
-        if (action === "new-folder") {
+        if (action === "open-file") {
+            if (!DesktopItems.openPath(selectedPaths[0])) notify(qsTr("Could not open item"), "")
+        } else if (action === "trash-file") {
+            DesktopFiles.trashEntries(DesktopFiles.rowsForPaths(selectedPaths))
+        } else if (action === "copy-file" || action === "cut-file") {
+            DesktopFiles.copyEntries(DesktopFiles.rowsForPaths(selectedPaths), action === "cut-file")
+        } else if (action === "open-trash") {
+            Controller.openTrash()
+        } else if (action === "new-folder") {
             const name = Controller.createDesktopFolder()
             if (name.length > 0) notify(qsTr("Folder created"), name)
         } else if (action === "new-file") {
@@ -51,6 +61,16 @@ GlassPanel {
     }
 
     Keys.onEscapePressed: closeMenu()
+    Keys.onPressed: event => {
+        if (!root.fileMenu || DesktopFiles.busy) return
+        if (event.key === Qt.Key_Delete) {
+            root.run("trash-file")
+            event.accepted = true
+        } else if ((event.key === Qt.Key_C || event.key === Qt.Key_X) && (event.modifiers & Qt.ControlModifier)) {
+            root.run(event.key === Qt.Key_C ? "copy-file" : "cut-file")
+            event.accepted = true
+        }
+    }
 
     component MenuRow: Rectangle {
         id: row
@@ -137,25 +157,31 @@ GlassPanel {
         y: 7
         width: root.width - 14
 
-        MenuRow { title: qsTr("New Folder"); shortcut: "Shift+Ctrl+N"; iconName: "new-folder"; onTriggered: root.run("new-folder") }
-        MenuRow { title: qsTr("New File"); iconName: "file"; onTriggered: root.run("new-file") }
-        MenuSeparator {}
-        MenuRow { title: qsTr("Paste"); shortcut: "Ctrl+V"; iconName: "clipboard"; enabled: DesktopFiles.canPaste && !DesktopFiles.busy; onTriggered: root.run("paste") }
-        MenuSeparator {}
-        MenuRow { title: qsTr("Open in Terminal"); shortcut: "Ctrl+Alt+T"; iconName: "terminal"; onTriggered: root.run("terminal") }
-        MenuSeparator {}
-        MenuRow { title: qsTr("Change Wallpaper"); iconName: "picture"; onTriggered: root.run("wallpaper") }
-        MenuRow { title: qsTr("Display Settings"); iconName: "display"; onTriggered: root.run("display") }
+        MenuRow { visible: root.fileMenu; title: qsTr("Aç"); iconName: "folder"; enabled: root.selectedPaths.length === 1; onTriggered: root.run("open-file") }
+        MenuRow { visible: root.fileMenu; title: qsTr("Kopyala"); iconName: "copy"; shortcut: "Ctrl+C"; enabled: !DesktopFiles.busy; onTriggered: root.run("copy-file") }
+        MenuRow { visible: root.fileMenu; title: qsTr("Kes"); iconName: "cut"; shortcut: "Ctrl+X"; enabled: !DesktopFiles.busy; onTriggered: root.run("cut-file") }
+        MenuRow { objectName: "desktop-trash-selection"; visible: root.fileMenu; title: qsTr("Çöp Kutusu’na taşı"); iconName: "trash"; shortcut: "Delete"; enabled: !DesktopFiles.busy; onTriggered: root.run("trash-file") }
+        MenuRow { visible: !root.fileMenu; title: qsTr("New Folder"); shortcut: "Shift+Ctrl+N"; iconName: "new-folder"; onTriggered: root.run("new-folder") }
+        MenuRow { visible: !root.fileMenu; title: qsTr("New File"); iconName: "file"; onTriggered: root.run("new-file") }
+        MenuSeparator { visible: !root.fileMenu }
+        MenuRow { visible: !root.fileMenu; title: qsTr("Paste"); shortcut: "Ctrl+V"; iconName: "clipboard"; enabled: DesktopFiles.canPaste && !DesktopFiles.busy; onTriggered: root.run("paste") }
+        MenuRow { visible: !root.fileMenu; title: qsTr("Çöp Kutusu’nu aç"); iconName: "trash"; onTriggered: root.run("open-trash") }
+        MenuSeparator { visible: !root.fileMenu }
+        MenuRow { visible: !root.fileMenu; title: qsTr("Open in Terminal"); shortcut: "Ctrl+Alt+T"; iconName: "terminal"; onTriggered: root.run("terminal") }
+        MenuSeparator { visible: !root.fileMenu }
+        MenuRow { visible: !root.fileMenu; title: qsTr("Change Wallpaper"); iconName: "picture"; onTriggered: root.run("wallpaper") }
+        MenuRow { visible: !root.fileMenu; title: qsTr("Display Settings"); iconName: "display"; onTriggered: root.run("display") }
         MenuRow {
+            visible: !root.fileMenu
             title: qsTr("Sort By")
             iconName: "sort"
             arrow: true
             selected: root.sortMenuVisible
             onTriggered: root.sortMenuVisible = !root.sortMenuVisible
         }
-        MenuRow { title: qsTr("Refresh"); shortcut: "F5"; iconName: "refresh"; onTriggered: root.run("refresh") }
-        MenuSeparator {}
-        MenuRow { title: qsTr("Personalize"); iconName: "personalize"; arrow: true; onTriggered: root.run("personalize") }
+        MenuRow { visible: !root.fileMenu; title: qsTr("Refresh"); shortcut: "F5"; iconName: "refresh"; onTriggered: root.run("refresh") }
+        MenuSeparator { visible: !root.fileMenu }
+        MenuRow { visible: !root.fileMenu; title: qsTr("Personalize"); iconName: "appearance"; onTriggered: root.run("personalize") }
     }
 
     GlassPanel {
@@ -164,7 +190,7 @@ GlassPanel {
         width: 168
         height: sortColumn.height + 14
         x: root.submenuOnLeft ? -width + 6 : root.width - 6
-        y: 222
+        y: 252
         radius: 11
         raised: true
         z: 3

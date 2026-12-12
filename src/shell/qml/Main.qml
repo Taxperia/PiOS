@@ -7,6 +7,7 @@ QtObject {
     property WelcomeSurface welcome: WelcomeSurface {}
     property DesktopSurface desktop: DesktopSurface {}
     property PanelSurface panel: PanelSurface {}
+    property PanelFlyoutSurface panelFlyout: PanelFlyoutSurface {}
     property DockSurface dock: DockSurface {}
     property QuickSettingsSurface quickSettings: QuickSettingsSurface {}
     property VolumeOsdSurface volumeOsd: VolumeOsdSurface {}

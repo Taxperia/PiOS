@@ -27,6 +27,7 @@ Item {
         "power": "system-shutdown", "restart": "system-reboot", "refresh": "view-refresh",
         "preferences": "preferences-other", "recent": "document-open-recent", "search": "system-search",
         "select": "edit-select-all", "settings": "emblem-system", "sort": "view-sort-ascending",
+        "trash": "user-trash", "copy": "edit-copy", "cut": "edit-cut", "appearance": "preferences-desktop-wallpaper",
         "store": "system-software-install", "temperature": "sensors-temperature",
         "terminal": "utilities-terminal", "user": "avatar-default", "volume": "audio-volume-high",
         "volume-muted": "audio-volume-muted", "wifi": "network-wireless", "bolt": "battery-full",
@@ -78,7 +79,33 @@ Item {
             ctx.lineCap = "round"
             ctx.lineJoin = "round"
 
-            if (root.name === "user") {
+            if (root.name === "tray-expand") {
+                line(ctx, [[5, 14], [12, 7], [19, 14]])
+            } else if (root.name === "workspaces") {
+                roundedRect(ctx, 3, 6, 12, 12, 2, false)
+                line(ctx, [[9, 3], [21, 3], [21, 14], [18, 14]])
+            } else if (root.name === "wifi-panel" || root.name === "wifi-panel-off") {
+                for (const radius of [13, 9, 5]) {
+                    ctx.beginPath(); ctx.arc(12, 18, radius, 1.24 * Math.PI, 1.76 * Math.PI); ctx.stroke()
+                }
+                ctx.beginPath(); ctx.arc(12, 18, 1.35, 0, Math.PI * 2); ctx.fill()
+                if (root.name === "wifi-panel-off") line(ctx, [[4, 3], [20, 19]])
+            } else if (root.name === "sliders" || root.name === "power-profile") {
+                const vertical = root.name === "power-profile"
+                if (vertical) { ctx.translate(24, 0); ctx.rotate(Math.PI / 2) }
+                for (const [y, x] of [[5, 8], [12, 16], [19, 10]]) {
+                    line(ctx, [[3, y], [x - 3, y]]); line(ctx, [[x + 3, y], [21, y]])
+                    ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.stroke()
+                }
+            } else if (root.name === "camera-frame") {
+                line(ctx, [[3, 8], [3, 4], [8, 4]]); line(ctx, [[16, 4], [21, 4], [21, 8]])
+                line(ctx, [[3, 16], [3, 20], [8, 20]]); line(ctx, [[16, 20], [21, 20], [21, 16]])
+                ctx.beginPath(); ctx.arc(12, 12, 3.4, 0, Math.PI * 2); ctx.stroke()
+            } else if (root.name === "graphics") {
+                roundedRect(ctx, 3, 4, 18, 16, 3, false)
+                ctx.beginPath(); ctx.arc(8, 9, 1.35, 0, Math.PI * 2); ctx.fill()
+                line(ctx, [[4, 17], [9, 13], [12, 15], [16, 10], [21, 15]])
+            } else if (root.name === "user") {
                 ctx.beginPath(); ctx.arc(12,8,4,0,Math.PI*2); ctx.fill()
                 ctx.beginPath(); ctx.moveTo(4,22); ctx.bezierCurveTo(4,12,20,12,20,22); ctx.quadraticCurveTo(12,25,4,22); ctx.closePath(); ctx.fill()
             } else if (root.name === "code") {
@@ -136,6 +163,8 @@ Item {
             } else if (root.name === "picture") {
                 roundedRect(ctx,3,4,18,16,2,false); ctx.beginPath(); ctx.arc(8,9,2,0,Math.PI*2); ctx.stroke()
                 line(ctx,[[5,18],[10,13],[13,16],[16,12],[20,17]])
+            } else if (root.name === "activity") {
+                line(ctx, [[2,13], [7,13], [10,6], [14,18], [17,10], [19,13], [22,13]])
             } else if (root.name === "display" || root.name === "monitor") {
                 roundedRect(ctx,3,4,18,13,2,false); line(ctx,[[12,17],[12,21]]); line(ctx,[[8,21],[16,21]])
             } else if (root.name === "sort") {

@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 const $=id=>document.getElementById(id);
-const tr={starting:'PiOS başlatılıyor…',retry:'Tekrar dene',local:'YEREL MASAÜSTÜNÜZ',username:'Kullanıcı adı',password:'Parola',signin:'Devam et',logout:'Oturumu kapat',localConnection:'Sade bir alan. Tamamen sizin.',reconnect:'Yeniden bağlan',complete:'Kurulum tamamlandı',restart:'Cihaz yeniden başlayacak. Ağına yeniden bağlanıp bu adresi tekrar açın. Tarayıcı erişimini açtıysanız yeni yerel hesabınızla giriş yapın.'};
+const tr={starting:'PiOS başlatılıyor…',retry:'Tekrar dene',username:'Kullanıcı adı',password:'Parola',signin:'Devam et',logout:'Oturumu kapat',reconnect:'Yeniden bağlan',complete:'Kurulum tamamlandı',restart:'Cihaz yeniden başlayacak. Ağına yeniden bağlanıp bu adresi tekrar açın. Tarayıcı erişimini açtıysanız yeni yerel hesabınızla giriş yapın.'};
 const originals=new Map([...document.querySelectorAll('[data-i18n]')].map(node=>[node,node.textContent]));
 tr.connectionReport='Bağlantı raporunu indir';
+Object.assign(tr,{desktopTools:'Oturum araçları',clipboard:'Pano metni',clipboardSend:'PiOS’a gönder',clipboardReceive:'PiOS panosunu göster',idleTimeout:'Boşta kalınca oturumu kapat',idleOff:'Kapalı',idle15:'15 dakika',idle30:'30 dakika',idle60:'60 dakika'});
 let language=navigator.language.startsWith('tr')?'tr':'en';
 let mode='setup',role='',csrf='',booting=true,connecting=false,signingIn=false,completed=false,rfb=null,connectionTimer=null,desktopConnected=false;
 let reconnecting=false,retryAttempt=0,retryTimer=null,generation=0,connectedSince=0,lastActivity=Date.now(),renewalSupported=false;
 let loginCooldownUntil=0;
+let remoteClipboard='', pendingPaste=null, idleMinutes=0;
+const clipboardLimit=262144;
+try{idleMinutes=Number(localStorage.getItem('pios-idle-minutes'))||0;}catch{}
+if(![0,15,30,60].includes(idleMinutes))idleMinutes=0;
+$('idle-timeout').value=String(idleMinutes);
 // Retained for explicit legacy previews; the normal flow returns to account sign-in.
 const legacyCompletionScreen=document.documentElement.dataset.legacyCompletionScreen==='true';
 const text=(en,turkish)=>language==='tr'?turkish:en;
@@ -21,13 +27,14 @@ function render(){
     $('login').hidden=booting||!!role||completed;$('desktop').hidden=!role||completed;$('done').hidden=!completed;
     $('logout').hidden=!role||completed;
     $('connection-report').hidden=role!=='setup';
-    $('login-title').textContent=mode==='setup'?text('Welcome to PiOS','PiOS’a hoş geldiniz'):text('Your PiOS desktop','PiOS masaüstünüz');
+    $('login-title').textContent=mode==='setup'?text('Welcome to PiOS','PiOS’a hoş geldiniz'):text('Sign in to PiOS','PiOS’a giriş yap');
     $('login-help').textContent=mode==='setup'?text('Enter your one-time setup password to open the desktop and set up this device.','Masaüstünü açıp cihazı kurmak için tek kullanımlık kurulum parolanızı girin.'):text('Sign in with your local account.','Yerel kullanıcı hesabınızla giriş yapın.');
     $('username-label').hidden=mode==='setup';$('login-user').required=mode!=='setup';$('login-user').disabled=mode==='setup'||signingIn;
     const cooldown=Math.max(0,Math.ceil((loginCooldownUntil-Date.now())/1000));
     $('sign-in').disabled=signingIn||cooldown>0;$('sign-in').textContent=cooldown?text(`Try again in ${cooldown}s`,`${cooldown} sn sonra tekrar dene`):signingIn?text('Signing in…','Giriş yapılıyor…'):text('Continue','Devam et');
     $('connection-panel').hidden=!role||completed||desktopConnected||booting||(connecting&&!reconnecting);
     $('reconnect').hidden=reconnecting;
+    $('desktop-tools').hidden=!desktopConnected||role!=='desktop';
     if(!role)status();
 }
 async function api(path,body){
@@ -37,7 +44,7 @@ async function api(path,body){
     return result;
 }
 async function refresh(){const result=await api('/api/state');role=result.role;csrf=result.csrf;mode=result.mode||mode;renewalSupported=!!result.sessionRenewal;render();}
-function disconnect(){generation++;clearTimeout(connectionTimer);clearTimeout(retryTimer);const client=rfb;rfb=null;client?.disconnect();connecting=false;desktopConnected=false;}
+function disconnect(){generation++;clearTimeout(connectionTimer);clearTimeout(retryTimer);const client=rfb;rfb=null;client?.disconnect();connecting=false;desktopConnected=false;pendingPaste=null;remoteClipboard='';$('clipboard-text').value='';$('desktop-tools').open=false;$('clipboard-status').hidden=true;}
 function signedOut(){disconnect();role='';csrf='';reconnecting=false;retryAttempt=0;$('screen').replaceChildren();render();$(mode==='setup'?'login-password':'login-user').focus();}
 function desktopFailure(message){disconnect();reconnecting=false;status(message);render();error();}
 async function disconnected(client){
@@ -75,8 +82,9 @@ async function connectDesktop(recovery=false){
     try{
         const {default:RFB}=await import('/novnc/core/rfb.js');if(!connecting||current!==generation)return;
         const url=new URL('/desktop-socket',location.href);url.protocol=location.protocol==='https:'?'wss:':'ws:';
-        const client=new RFB($('screen'),url.href);rfb=client;client.scaleViewport=true;client.resizeSession=true;client.qualityLevel=9;client.compressionLevel=2;client.clipViewport=false;client.focusOnClick=true;
-        client.addEventListener('connect',()=>{if(rfb!==client)return;clearTimeout(connectionTimer);connecting=false;reconnecting=false;desktopConnected=true;connectedSince=Date.now();status(text('Connected to your PiOS desktop','PiOS masaüstünüze bağlandı'));render();client.focus();});
+        const client=new RFB($('screen'),url.href);rfb=client;client.scaleViewport=true;client.resizeSession=true;const lowBandwidth=navigator.connection?.saveData||["slow-2g","2g","3g"].includes(navigator.connection?.effectiveType);client.qualityLevel=lowBandwidth?5:7;client.compressionLevel=lowBandwidth?4:2;client.clipViewport=false;client.focusOnClick=true;
+        client.addEventListener('connect',()=>{if(rfb!==client)return;clearTimeout(connectionTimer);connecting=false;reconnecting=false;desktopConnected=true;connectedSince=Date.now();lastActivity=connectedSince;status(text('Connected to your PiOS desktop','PiOS masaüstünüze bağlandı'));render();client.focus();});
+        client.addEventListener('clipboard',event=>{if(rfb===client&&role==='desktop'&&typeof event.detail?.text==='string')remoteClipboard=event.detail.text.slice(0,clipboardLimit);});
         client.addEventListener('disconnect',()=>{void disconnected(client);});
         client.addEventListener('securityfailure',()=>{if(rfb===client){signedOut();error(text('Desktop authentication failed. Sign in again.','Masaüstü doğrulaması başarısız. Tekrar giriş yapın.'));}});
     }catch{if(current===generation)recover();}
@@ -94,6 +102,36 @@ async function signIn(){
 const signOut=handle(async()=>{try{await api('/api/logout',{});}catch(e){if(e.status!==401&&e.status!==403)throw e;}signedOut();location.reload();});
 $('login-form').addEventListener('submit',handle(signIn));
 $('logout').addEventListener('click',signOut);$('desktop-logout').addEventListener('click',signOut);
+$('desktop-tools-logout').addEventListener('click',signOut);
+$('idle-timeout').addEventListener('change',()=>{idleMinutes=Number($('idle-timeout').value);lastActivity=Date.now();try{localStorage.setItem('pios-idle-minutes',String(idleMinutes));}catch{}});
+function clipboardStatus(message){$('clipboard-status').textContent=message;$('clipboard-status').hidden=!message;}
+function pasteInDesktop(client,shift){
+    client.sendKey(0xffe3,'ControlLeft',true);
+    if(shift)client.sendKey(0xffe1,'ShiftLeft',true);
+    client.sendKey(0x76,'KeyV');
+    if(shift)client.sendKey(0xffe1,'ShiftLeft',false);
+    client.sendKey(0xffe3,'ControlLeft',false);
+}
+function desktopHasFocus(){return desktopConnected&&role==='desktop'&&$('screen').contains(document.activeElement);}
+window.addEventListener('keydown',event=>{
+    if(!desktopHasFocus()||event.code!=='KeyV'||event.altKey||!(event.ctrlKey||event.metaKey))return;
+    event.stopImmediatePropagation();
+    if(event.repeat)return;
+    const request={client:rfb,shift:event.shiftKey};pendingPaste=request;
+    // Browsers dispatch paste after keydown. Forward the key after its text.
+    setTimeout(()=>{if(pendingPaste===request){pendingPaste=null;if(rfb===request.client)pasteInDesktop(rfb,request.shift);}},100);
+},true);
+window.addEventListener('paste',event=>{
+    if(!desktopHasFocus())return;
+    const value=event.clipboardData?.getData('text/plain');
+    if(!value)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const shift=pendingPaste?.shift??false;pendingPaste=null;
+    rfb.clipboardPasteFrom(value.slice(0,clipboardLimit));
+    pasteInDesktop(rfb,shift);
+},true);
+$('clipboard-send').addEventListener('click',()=>{if(!desktopConnected||role!=='desktop')return;rfb.clipboardPasteFrom($('clipboard-text').value.slice(0,clipboardLimit));clipboardStatus(text('Sent. Paste it in PiOS with Ctrl+V.','Gönderildi. PiOS’ta Ctrl+V ile yapıştırabilirsin.'));});
+$('clipboard-receive').addEventListener('click',()=>{if(!desktopConnected||role!=='desktop')return;$('clipboard-text').value=remoteClipboard;$('clipboard-text').select();clipboardStatus(text('Use Ctrl+C to copy the selected text.','Seçili metni Ctrl+C ile kopyalayabilirsin.'));});
 $('language').addEventListener('change',()=>{language=$('language').value;translate();});
 $('connection-report').addEventListener('click',handle(async()=>{
     const report=await api('/api/diagnostics');
@@ -112,4 +150,4 @@ async function start(){
     try{mode=(await api('/api/mode')).mode;try{await refresh();}catch(e){if(e.status!==401)throw e;role='';}booting=false;render();if(role)await connectDesktop();else $(mode==='setup'?'login-password':'login-user').focus();}
     catch(e){error(e.message);$('retry-start').hidden=false;}
 }
-$('retry-start').addEventListener('click',start);setInterval(()=>{updateClock();if(loginCooldownUntil){if(loginCooldownUntil<=Date.now()){loginCooldownUntil=0;error();}render();}},1000);start();
+$('retry-start').addEventListener('click',start);setInterval(()=>{updateClock();if(idleMinutes&&desktopConnected&&role==='desktop'&&Date.now()-lastActivity>=idleMinutes*60000){lastActivity=Date.now();void signOut();}if(loginCooldownUntil){if(loginCooldownUntil<=Date.now()){loginCooldownUntil=0;error();}render();}},1000);start();

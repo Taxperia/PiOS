@@ -15,6 +15,28 @@
     <message><source>Take a screenshot</source><translation>Ekran görüntüsü al</translation></message>
   </context>
   <context><name>NotificationCenter</name><message><source>Notifications</source><translation>Bildirimler</translation></message><message><source>Clear</source><translation>Temizle</translation></message><message><source>Close notifications</source><translation>Bildirimleri kapat</translation></message><message><source>Application</source><translation>Uygulama</translation></message><message><source>No notifications yet</source><translation>Henüz bildirim yok</translation></message></context>
+  <context>
+    <name>PanelFlyout</name>
+    <message><source>Date and time</source><translation>Tarih ve saat</translation></message>
+    <message><source>Close</source><translation>Kapat</translation></message>
+    <message><source>No Wi-Fi adapter found</source><translation>Wi-Fi bağdaştırıcısı bulunamadı</translation></message>
+    <message><source>Wi-Fi is off</source><translation>Wi-Fi kapalı</translation></message>
+    <message><source>Scanning for networks…</source><translation>Ağlar aranıyor…</translation></message>
+    <message><source>No nearby networks found</source><translation>Yakında ağ bulunamadı</translation></message>
+    <message><source>Connected</source><translation>Bağlı</translation></message>
+    <message><source>Wi-Fi password</source><translation>Wi-Fi parolası</translation></message>
+    <message><source>Connect</source><translation>Bağlan</translation></message>
+    <message><source>Wi-Fi settings</source><translation>Wi-Fi ayarları</translation></message>
+    <message><source>Refresh</source><translation>Yenile</translation></message>
+    <message><source>No Bluetooth adapter found</source><translation>Bluetooth bağdaştırıcısı bulunamadı</translation></message>
+    <message><source>Bluetooth is on</source><translation>Bluetooth açık</translation></message>
+    <message><source>Bluetooth is off</source><translation>Bluetooth kapalı</translation></message>
+    <message><source>Pair and manage devices</source><translation>Cihazları eşleştir ve yönet</translation></message>
+    <message><source>Bluetooth settings</source><translation>Bluetooth ayarları</translation></message>
+    <message><source>Previous month</source><translation>Önceki ay</translation></message>
+    <message><source>Next month</source><translation>Sonraki ay</translation></message>
+    <message><source>Date and time settings</source><translation>Tarih ve saat ayarları</translation></message>
+  </context>
   <context><name>StatusCard</name><message><source>Memory</source><translation>Bellek</translation></message><message><source>Storage</source><translation>Depolama</translation></message><message><source>Temperature</source><translation>Sıcaklık</translation></message></context>
   <context>
     <name>AppLauncher</name>
@@ -32,6 +54,8 @@
     <message><source>Pinned Apps</source><translation>Sabitlenenler</translation></message>
     <message><source>Recent Files</source><translation>Son dosyalar</translation></message>
     <message><source>Power</source><translation>Güç</translation></message>
+    <message><source>Sleep</source><translation>Uyku</translation></message>
+    <message><source>Sign out</source><translation>Oturumu kapat</translation></message>
     <message><source>Search apps, files, settings, and more…</source><translation>Uygulama, dosya, ayar ve daha fazlasını ara…</translation></message>
     <message><source>Clear search</source><translation>Aramayı temizle</translation></message>
     <message><source>Open settings</source><translation>Ayarları aç</translation></message>

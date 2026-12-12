@@ -8,11 +8,10 @@ qt_add_executable(fidan-store
 
 target_include_directories(fidan-store PRIVATE ${PROJECT_SOURCE_DIR}/src/common)
 
-set_source_files_properties(${PROJECT_SOURCE_DIR}/src/shell/qml/components/PiBoard.qml PROPERTIES QT_RESOURCE_ALIAS qml/PiBoard.qml)
 qt_add_qml_module(fidan-store
     URI Fidan.Store
     VERSION 1.0
-    QML_FILES qml/Store.qml ${PROJECT_SOURCE_DIR}/src/shell/qml/components/PiBoard.qml
+    QML_FILES qml/Store.qml
 )
 
 target_compile_definitions(fidan-store PRIVATE FIDAN_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

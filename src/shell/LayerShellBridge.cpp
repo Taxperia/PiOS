@@ -2,11 +2,13 @@
 #include "LayerShellBridge.h"
 
 #include <QMargins>
+#include <QRegion>
 #include <QWindow>
 
 #include <initializer_list>
 
 #ifdef FIDAN_HAS_LAYER_SHELL
+#include "WaylandToplevels.h"
 #include <LayerShellQt/Window>
 #endif
 
@@ -14,6 +16,50 @@ LayerShellBridge::LayerShellBridge(bool enabled, QObject *parent)
     : QObject(parent)
     , m_enabled(enabled)
 {
+#ifdef FIDAN_HAS_LAYER_SHELL
+    if (m_enabled) {
+        m_toplevels = new WaylandToplevels(this);
+        connect(m_toplevels, &WaylandToplevels::coveredChanged, this, &LayerShellBridge::dockAutoHideChanged);
+        connect(m_toplevels, &WaylandToplevels::windowsChanged, this, &LayerShellBridge::windowsChanged);
+    }
+#endif
+}
+
+QVariantList LayerShellBridge::windows() const
+{
+#ifdef FIDAN_HAS_LAYER_SHELL
+    if (m_toplevels) return m_toplevels->windows();
+#endif
+    return {};
+}
+
+bool LayerShellBridge::activateWindow(uint id)
+{
+#ifdef FIDAN_HAS_LAYER_SHELL
+    return m_toplevels && m_toplevels->activate(id);
+#else
+    Q_UNUSED(id)
+    return false;
+#endif
+}
+
+bool LayerShellBridge::closeWindow(uint id)
+{
+#ifdef FIDAN_HAS_LAYER_SHELL
+    return m_toplevels && m_toplevels->close(id);
+#else
+    Q_UNUSED(id)
+    return false;
+#endif
+}
+
+bool LayerShellBridge::dockAutoHide() const
+{
+#ifdef FIDAN_HAS_LAYER_SHELL
+    return m_toplevels && m_toplevels->covered();
+#else
+    return false;
+#endif
 }
 
 bool LayerShellBridge::available() const
@@ -70,17 +116,10 @@ void LayerShellBridge::configure(QObject *windowObject, const QString &role)
         surface->setExclusiveZone(window->height());
         connect(window, &QWindow::heightChanged, surface, [surface](int height) { surface->setExclusiveZone(height); });
     } else if (role == QStringLiteral("dock")) {
-        surface->setLayer(LayerWindow::LayerTop);
-        positionDock(window, "left");
-        connect(window, &QWindow::widthChanged, surface, [surface,window](int) { surface->setExclusiveZone(surface->anchors().testFlag(LayerWindow::AnchorBottom) ? window->height()+20 : window->width()+28); });
-        connect(window, &QWindow::heightChanged, surface, [surface,window](int) { surface->setExclusiveZone(surface->anchors().testFlag(LayerWindow::AnchorBottom) ? window->height()+20 : window->width()+28); });
-    } else if (role == QStringLiteral("quick-settings")) {
+        positionDock(window, "left", false);
+    } else if (role == QStringLiteral("quick-settings") || role == QStringLiteral("panel-flyout") || role == QStringLiteral("notification-center")) {
         surface->setLayer(LayerWindow::LayerOverlay);
-        surface->setAnchors(anchors({LayerWindow::AnchorTop, LayerWindow::AnchorRight}));
-        // Zone 0 uses the work area: the panel's exclusive height is already
-        // excluded by the compositor. Add only the gap below that panel.
-        surface->setMargins(QMargins(0, 4, 12, 0));
-        surface->setExclusiveZone(0);
+        positionPanelFlyout(window, "top");
         surface->setKeyboardInteractivity(LayerWindow::KeyboardInteractivityOnDemand);
     } else if (role == QStringLiteral("screenshot")) {
         surface->setLayer(LayerWindow::LayerOverlay);
@@ -98,12 +137,6 @@ void LayerShellBridge::configure(QObject *windowObject, const QString &role)
         surface->setAnchors(anchors({LayerWindow::AnchorBottom, LayerWindow::AnchorRight}));
         surface->setMargins(QMargins(0, 0, 18, 18));
         surface->setExclusiveZone(0);
-    } else if (role == QStringLiteral("notification-center")) {
-        surface->setLayer(LayerWindow::LayerOverlay);
-        surface->setAnchors(anchors({LayerWindow::AnchorTop, LayerWindow::AnchorRight}));
-        surface->setMargins(QMargins(0, 4, 12, 0));
-        surface->setExclusiveZone(0);
-        surface->setKeyboardInteractivity(LayerWindow::KeyboardInteractivityOnDemand);
     } else if (role == QStringLiteral("launcher") || role == QStringLiteral("welcome")) {
         surface->setLayer(LayerWindow::LayerOverlay);
         surface->setAnchors(LayerWindow::Anchors{});
@@ -129,16 +162,60 @@ void LayerShellBridge::positionPanel(QObject *object, const QString &position)
 #endif
 }
 
-void LayerShellBridge::positionDock(QObject *object, const QString &position) {
+void LayerShellBridge::positionPanelFlyout(QObject *object, const QString &position)
+{
     auto *window = qobject_cast<QWindow *>(object); if (!window || !available()) return;
 #ifdef FIDAN_HAS_LAYER_SHELL
     using LayerWindow = LayerShellQt::Window;
     auto *surface = LayerWindow::get(window);
-    surface->setAnchors(position == "bottom" ? LayerWindow::AnchorBottom : position == "right" ? LayerWindow::AnchorRight : LayerWindow::AnchorLeft);
-    surface->setMargins(position == "bottom" ? QMargins(0,0,0,10) : position == "right" ? QMargins(0,70,14,0) : QMargins(14,70,0,0));
-    surface->setExclusiveZone(position == "bottom" ? window->height()+20 : window->width()+28);
+    const bool bottom = position == "bottom";
+    surface->setAnchors(LayerWindow::Anchors(LayerWindow::AnchorRight)
+        | (bottom ? LayerWindow::AnchorBottom : LayerWindow::AnchorTop));
+    surface->setMargins(bottom ? QMargins(0, 0, 12, 4) : QMargins(0, 4, 12, 0));
+    // Zero follows the work area, which already excludes the panel itself.
+    surface->setExclusiveZone(0);
 #else
     Q_UNUSED(position)
 #endif
+}
+
+void LayerShellBridge::positionDock(QObject *object, const QString &position, bool autoHide)
+{
+    auto *window = qobject_cast<QWindow *>(object); if (!window || !available()) return;
+#ifdef FIDAN_HAS_LAYER_SHELL
+    using LayerWindow = LayerShellQt::Window;
+    auto *surface = LayerWindow::get(window);
+    const bool horizontal = position == "bottom";
+    surface->setLayer(autoHide ? LayerWindow::LayerOverlay : LayerWindow::LayerTop);
+    LayerWindow::Anchors anchors = horizontal ? LayerWindow::AnchorBottom
+        : position == "right" ? LayerWindow::AnchorRight : LayerWindow::AnchorLeft;
+    if (autoHide) anchors |= horizontal ? LayerWindow::Anchors(LayerWindow::AnchorLeft) | LayerWindow::AnchorRight
+        : LayerWindow::Anchors(LayerWindow::AnchorTop) | LayerWindow::AnchorBottom;
+    surface->setAnchors(anchors);
+    surface->setMargins(QMargins());
+    surface->setExclusiveZone(autoHide ? -1 : position == "bottom" ? window->height() : window->width());
+#else
+    Q_UNUSED(position)
+    Q_UNUSED(autoHide)
+#endif
+}
+
+void LayerShellBridge::setDockHitArea(QObject *object, const QString &position, bool autoHide, bool revealed, int span)
+{
+    auto *window = qobject_cast<QWindow *>(object);
+    if (!window || !available()) return;
+    constexpr int edge = 4;
+    const int width = window->width();
+    const int height = window->height();
+    if (!autoHide) {
+        window->setMask(QRegion());
+        return;
+    }
+    const bool horizontal = position == "bottom";
+    QRegion hitArea = horizontal ? QRegion(0, height - edge, width, edge)
+        : QRegion(position == "right" ? width - edge : 0, 0, edge, height);
+    if (revealed) hitArea += horizontal ? QRegion((width - span) / 2, 0, span, height)
+        : QRegion(0, (height - span) / 2, width, span);
+    window->setMask(hitArea);
 }
 

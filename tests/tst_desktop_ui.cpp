@@ -43,6 +43,7 @@ signals:
 class DesktopUiTest final : public QObject {
     Q_OBJECT
     QTemporaryDir directory;
+    QTemporaryDir dataDirectory;
     std::unique_ptr<DesktopModel> desktop;
     std::unique_ptr<FilesModel> files;
     std::unique_ptr<QQmlApplicationEngine> engine;
@@ -75,6 +76,8 @@ class DesktopUiTest final : public QObject {
 private slots:
     void initTestCase() {
         QVERIFY(directory.isValid());
+        QVERIFY(dataDirectory.isValid());
+        qputenv("XDG_DATA_HOME", QFile::encodeName(dataDirectory.path()));
         qmlRegisterSingletonType(QUrl::fromLocalFile(QStringLiteral(FIDAN_SOURCE_DIR "/src/shell/qml/Theme.qml")),"Fidan.Shell",1,0,"Theme");
     }
     void init() {
@@ -100,14 +103,41 @@ private slots:
         QVERIFY2(actualWarnings.isEmpty(),qPrintable(actualWarnings.join('\n')));
     }
     void boxSelectsWithoutMovingDesktop() {
-        auto *grid=visual(window->contentItem(),"desktop-grid"); QVERIFY(grid); QVERIFY(!grid->property("interactive").toBool());
+        const QString file = directory.filePath("a note.txt");
+        const QPoint original = point(file);
         QTest::mousePress(window,Qt::LeftButton,Qt::NoModifier,QPoint(270,450));
         QTest::mouseMove(window,QPoint(2,2),40); QTest::mouseRelease(window,Qt::LeftButton,Qt::NoModifier,QPoint(2,2));
-        QCOMPARE(selection().size(),4); QCOMPARE(grid->property("contentX").toDouble(),0.0); QCOMPARE(grid->property("contentY").toDouble(),0.0);
+        QCOMPARE(selection().size(),4);
+        QCOMPARE(point(file), original);
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,QPoint(650,450)); QCOMPARE(selection().size(),0);
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,point(directory.filePath("a note.txt"))); QCOMPARE(selection().size(),1);
         QTest::keyClick(window,Qt::Key_A,Qt::ControlModifier); QCOMPARE(selection().size(),4);
         QTest::keyClick(window,Qt::Key_Escape); QCOMPARE(selection().size(),0);
+    }
+    void placesIconThenSendsFileToTrash()
+    {
+        const QString file = directory.filePath("a note.txt");
+        const QPoint original = point(file);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, original);
+        QMimeData mime;
+        mime.setData("application/x-fidan-desktop-layout", QByteArray("1"));
+        mime.setUrls({QUrl::fromLocalFile(file)});
+        const QPoint destination(620, 305);
+        QVERIFY(icons->setProperty("dragInProgress", true));
+        QDragEnterEvent enter(destination, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(window, &enter);
+        QDropEvent dropEvent(destination, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(window, &dropEvent);
+        QVERIFY(dropEvent.isAccepted());
+        QVERIFY(icons->setProperty("dragInProgress", false));
+        QTRY_VERIFY(point(file).x() > 550);
+        QVERIFY(QFileInfo::exists(file));
+        QVERIFY(desktop->iconPositions().contains(file));
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, point(file));
+        QTest::keyClick(window, Qt::Key_Delete);
+        QTRY_VERIFY(!QFileInfo::exists(file));
+        QVERIFY(QFileInfo::exists(dataDirectory.filePath("Trash/files/a note.txt")));
+        QTRY_VERIFY(selection().isEmpty());
     }
     void preservesSelectionByPathThroughSortAndRefresh() {
         const QString a=directory.filePath("a note.txt"), b=directory.filePath(QString::fromUtf8("b #Çağrı.txt"));

@@ -20,17 +20,33 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 16
                     SettingsControls.Icon { name: root.state.connected ? "network-wired-symbolic" : "network-offline-symbolic"; Layout.preferredWidth: 48; Layout.preferredHeight: 48 }
-                    ColumnLayout { Layout.fillWidth: true; SettingsControls.Title { text: root.state.connectivity === "full" ? qsTr("İnternete bağlı") : root.state.connected ? qsTr("Yerel ağ bağlantısı var") : qsTr("Bağlantı yok") } SettingsControls.Caption { text: root.state.connectivity === "full" ? qsTr("NetworkManager internet erişimini doğruladı.") : root.state.connected ? qsTr("İnternet erişimi bu ortamda doğrulanmadı.") : qsTr("Aşağıdan bir bağlantı türü seç.") } }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        SettingsControls.Title { text: root.state.connectivity === "full" ? qsTr("İnternete bağlı") : root.state.connected ? qsTr("Yerel ağ bağlantısı var") : qsTr("Bağlantı yok") }
+                        SettingsControls.Caption { text: root.state.connectivity === "portal" ? qsTr("Bu ağ internet erişimi için tarayıcıda oturum açmanı isteyebilir.") : root.state.connected && root.state.connectivity !== "full" ? qsTr("İnternet erişimi doğrulanamadı.") : "" }
+                    }
                     SettingsControls.Button { text: hub.refreshing ? qsTr("Yenileniyor…") : qsTr("Yenile"); enabled: !hub.refreshing; onClicked: hub.refresh() }
                 }
-                SettingsControls.InfoRow { label: qsTr("İndirilen veri"); value: root.bytes(root.state.received) }
-                SettingsControls.InfoRow { label: qsTr("Gönderilen veri"); value: root.bytes(root.state.sent) }
-                SettingsControls.Caption { text: qsTr("Aygıt sayaçları · sistem/aygıt yeniden başlatılınca sıfırlanır. VPN trafiği ikinci kez sayılmaz; bu bir aylık kota ölçümü değildir.") }
+                Repeater {
+                    model: (root.state.interfaces || []).filter(device => device.connected && device.type !== "Sanal")
+                    delegate: SettingsControls.InfoRow {
+                        required property var modelData
+                        iconName: modelData.type === "Wi-Fi" ? "network-wireless-symbolic" : "network-wired-symbolic"
+                        label: modelData.name + " · " + modelData.type
+                        value: modelData.address
+                    }
+                }
             }
             SettingsControls.Link { objectName: "networkWifi"; label: "Wi-Fi"; hint: qsTr("Kablosuz ağlar, parola ve bağlantı ayrıntıları"); iconName: "network-wireless-symbolic"; onTriggered: root.navigate("Network/Wi-Fi") }
             SettingsControls.Link { objectName: "networkEthernet"; label: "Ethernet"; hint: qsTr("Kablolu bağlantılar ve IP yapılandırması"); iconName: "network-wired-symbolic"; onTriggered: root.navigate("Network/Ethernet") }
             SettingsControls.Link { label: "VPN"; hint: qsTr("VPN ve WireGuard bağlantılarını yönet"); iconName: "network-vpn-symbolic"; onTriggered: root.navigate("Network/VPN") }
             SettingsControls.Link { label: qsTr("Gelişmiş ağ ayarları"); hint: qsTr("Ağ bağdaştırıcıları, MAC, MTU ve bağlantı profilleri"); iconName: "preferences-system-network-symbolic"; onTriggered: root.navigate("Network/Advanced") }
+            SettingsControls.Card {
+                SettingsControls.Title { text: qsTr("Veri kullanımı") }
+                SettingsControls.InfoRow { label: qsTr("İndirilen"); value: root.bytes(root.state.received) }
+                SettingsControls.InfoRow { label: qsTr("Gönderilen"); value: root.bytes(root.state.sent) }
+                SettingsControls.Caption { text: qsTr("Sayaçlar ağ aygıtı yeniden başlatıldığında sıfırlanır.") }
+            }
         }
         ColumnLayout {
             visible: root.page === "Network/Ethernet" || root.page === "Network/Advanced"; Layout.fillWidth: true; spacing: 12

@@ -11,7 +11,7 @@ Item {
     property color foreground: Controller.darkTheme ? Controller.themeColor("#F2F7F4", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#18261F", Controller.themeMode, Controller.darkTheme)
     property color secondary: Controller.darkTheme ? Controller.themeColor("#AEBBB5", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#586B60", Controller.themeMode, Controller.darkTheme)
     property color borderColor: Controller.darkTheme ? Controller.themeColor("#40594D", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#BCCFC2", Controller.themeMode, Controller.darkTheme)
-    readonly property color accent: Controller.darkTheme ? Controller.themeColor("#63DE8A", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#207243", Controller.themeMode, Controller.darkTheme)
+    readonly property color accent: Controller.accentColor
     readonly property var output: Displays.currentOutput
     property int draftWidth: 0
     property int draftHeight: 0
@@ -111,8 +111,12 @@ Item {
     }
     ColumnLayout {
         id: layout; width: root.width; spacing: 12
-        Caption { text: qsTr("Configure your monitors, resolution, scaling, and visual settings") }
+        SettingsControls.Segments {
+            id: displaySection
+            labels: [qsTr("Ekran düzeni"), qsTr("Parlaklık ve renk"), qsTr("Duvar kâğıdı")]
+        }
         Rectangle {
+            visible: displaySection.currentIndex === 0
             Layout.fillWidth: true; implicitHeight: 170; radius: 10
             color: Controller.darkTheme ? Controller.themeColor("#80101D18", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#CFF5FAF7", Controller.themeMode, Controller.darkTheme); border.width: 1; border.color: root.borderColor
             Flickable {
@@ -130,12 +134,12 @@ Item {
                             Rectangle {
                                 width: 192; height: 106; radius: 7; clip: true
                                 border.width: Displays.selectedName === thumbnail.modelData.name ? 2 : 1
-                                border.color: Displays.selectedName === thumbnail.modelData.name ? Controller.themeColor("#63DE8A", Controller.themeMode, Controller.darkTheme) : root.borderColor
+                                border.color: Displays.selectedName === thumbnail.modelData.name ? Controller.accentColor : root.borderColor
                                 color: Controller.themeColor("#17231F", Controller.themeMode, Controller.darkTheme)
                                 Image { anchors.fill: parent; anchors.margins: 3; source: Controller.wallpaperUrl.length ? Controller.wallpaperUrl : Product.wallpaperUrl; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(400, 240) }
                                 Rectangle {
                                     anchors.horizontalCenter: parent.horizontalCenter; y: 9; width: 29; height: 29; radius: 15
-                                    color: Displays.selectedName === thumbnail.modelData.name ? Controller.themeColor("#D52B6842", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#C14B5650", Controller.themeMode, Controller.darkTheme); border.width: 1; border.color: Controller.themeColor("#10291C", Controller.themeMode, Controller.darkTheme)
+                                    color: Displays.selectedName === thumbnail.modelData.name ? Qt.darker(Controller.accentColor, 1.6) : "#C14B515A"; border.width: 1; border.color: root.borderColor
                                     Text { anchors.centerIn: parent; text: thumbnail.modelData.number; color: "white"; font.pixelSize: 14; font.bold: true }
                                 }
                                 MouseArea { anchors.fill: parent; enabled: !Displays.busy && !Displays.confirmationPending; onClicked: Displays.selectedName = thumbnail.modelData.name; cursorShape: Qt.PointingHandCursor }
@@ -146,18 +150,19 @@ Item {
                     }
                 }
             }
-            Action { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 12; visible: root.width > 650; text: qsTr("Identify Displays"); onClicked: Displays.identify() }
+            Action { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 12; visible: root.width > 650; text: qsTr("Ekranları tanımla"); onClicked: Displays.identify() }
         }
         Caption { visible: Displays.errorText.length > 0; text: Displays.errorText; color: Controller.darkTheme ? Controller.themeColor("#FFAD9E", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#A32D39", Controller.themeMode, Controller.darkTheme) }
-        GridLayout {
-            Layout.fillWidth: true; columns: root.width >= 760 ? 2 : 1; columnSpacing: 12; rowSpacing: 12
+        ColumnLayout {
+            Layout.fillWidth: true; spacing: 12
             ColumnLayout {
-                Layout.fillWidth: true; Layout.preferredWidth: root.width * 0.57; Layout.alignment: Qt.AlignTop; spacing: 12
+                visible: displaySection.currentIndex === 0
+                Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 12
                 Panel {
-                    Heading { text: qsTr("Display Settings") }
+                    Heading { text: qsTr("Çözünürlük ve ölçek") }
                     Divider {}
                     SettingRow {
-                        label: qsTr("Display"); hint: qsTr("Choose the monitor to configure")
+                        label: qsTr("Ekran"); hint: qsTr("Yapılandırılacak monitörü seç")
                         Choice {
                             anchors.fill: parent; objectName: "displaySelector"
                             model: Displays.outputs.map(function(output) { return output.number + ". " + output.label + (output.primary ? qsTr(" (Primary)") : "") })
@@ -168,7 +173,7 @@ Item {
                     }
                     Divider {}
                     SettingRow {
-                        label: qsTr("Resolution"); hint: qsTr("Number of pixels on screen")
+                        label: qsTr("Çözünürlük"); hint: qsTr("Ekrandaki piksel sayısı")
                         Choice {
                             anchors.fill: parent; objectName: "displayResolution"
                             model: root.resolutions.map(function(mode) { return mode.label })
@@ -182,7 +187,7 @@ Item {
                     }
                     Divider {}
                     SettingRow {
-                        label: qsTr("Refresh Rate"); hint: qsTr("How often the screen updates")
+                        label: qsTr("Yenileme hızı"); hint: qsTr("Görüntünün saniyede yenilenme sayısı")
                         Choice {
                             anchors.fill: parent; objectName: "displayRefreshRate"
                             model: root.rates.map(function(mode) { return mode.refresh > 0 ? Number(mode.refresh.toFixed(2)) + " Hz" : qsTr("Automatic") })
@@ -193,7 +198,7 @@ Item {
                     }
                     Divider {}
                     SettingRow {
-                        label: qsTr("Scaling"); hint: qsTr("Make text and items larger or smaller")
+                        label: qsTr("Ölçek"); hint: qsTr("Metinlerin ve öğelerin boyutunu değiştir")
                         Choice {
                             anchors.fill: parent; objectName: "displayScale"
                             model: root.scales.map(function(scale) { return Math.round(scale * 100) + "%" + (scale === 1 ? qsTr(" (Default)") : "") })
@@ -205,13 +210,13 @@ Item {
                     Divider {}
                     RowLayout {
                         Layout.fillWidth: true; spacing: 8
-                        ColumnLayout { Layout.fillWidth: true; Heading { text: qsTr("Orientation"); font.pixelSize: 12 } Caption { text: qsTr("Screen rotation"); font.pixelSize: 10 } }
+                        ColumnLayout { Layout.fillWidth: true; Heading { text: qsTr("Yön"); font.pixelSize: 12 } Caption { text: qsTr("Ekranı döndür"); font.pixelSize: 10 } }
                         Repeater {
-                            model: [{label: qsTr("Landscape"), value: "normal", angle: 0}, {label: qsTr("Portrait"), value: "90", angle: 90}, {label: qsTr("Left"), value: "270", angle: -90}, {label: qsTr("Inverted"), value: "180", angle: 180}]
+                            model: [{label: qsTr("Yatay"), value: "normal", angle: 0}, {label: qsTr("Dikey"), value: "90", angle: 90}, {label: qsTr("Sola"), value: "270", angle: -90}, {label: qsTr("Ters"), value: "180", angle: 180}]
                             delegate: Rectangle {
                                 required property var modelData
-                                Layout.preferredWidth: Math.max(56, (root.width * 0.57 - 130) / 4); implicitHeight: 57; radius: 7
-                                color: root.draftTransform === modelData.value ? (Controller.darkTheme ? Controller.themeColor("#28533E", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#C7E5D3", Controller.themeMode, Controller.darkTheme)) : (Controller.darkTheme ? Controller.themeColor("#26332D", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#E2ECE6", Controller.themeMode, Controller.darkTheme))
+                                Layout.preferredWidth: 64; implicitHeight: 57; radius: 7
+                                color: root.draftTransform === modelData.value ? Qt.alpha(Controller.accentColor, 0.20) : (Controller.darkTheme ? "#262B35" : "#E7EBF3")
                                 border.width: 1; border.color: root.draftTransform === modelData.value ? Controller.themeColor("#45BA6B", Controller.themeMode, Controller.darkTheme) : root.borderColor
                                 opacity: Displays.available ? 1 : 0.4
                                 Column {
@@ -240,16 +245,18 @@ Item {
                 }
             }
             ColumnLayout {
-                Layout.fillWidth: true; Layout.preferredWidth: root.width * 0.43; Layout.alignment: Qt.AlignTop; spacing: 12
+                visible: displaySection.currentIndex !== 0
+                Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 12
                 Panel {
-                    Heading { text: qsTr("Brightness and Color") }
+                    visible: displaySection.currentIndex === 1
+                    Heading { text: qsTr("Parlaklık ve renk") }
                     Divider {}
                     RowLayout {
                         Layout.fillWidth: true; spacing: 12
                         Image { Layout.preferredWidth: 22; Layout.preferredHeight: 22; source: "image://theme/display-brightness-symbolic" + (Controller.darkTheme ? "?theme=dark" : "?theme=light") }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 4
-                            Caption { text: qsTr("Brightness"); color: root.foreground }
+                            Caption { text: qsTr("Parlaklık"); color: root.foreground }
                             RowLayout {
                                 Layout.fillWidth: true
                                 Level { enabled: Controller.brightnessAvailable; from: 1; to: 100; value: Controller.brightness; onMoved: Controller.brightness = value }
@@ -257,18 +264,18 @@ Item {
                             }
                         }
                     }
-                    Caption { visible: !Controller.brightnessAvailable; text: qsTr("This display has no controllable backlight."); font.pixelSize: 10 }
+                    Caption { visible: !Controller.brightnessAvailable; text: qsTr("Bu ekranın arka ışığı yazılımdan ayarlanamıyor."); font.pixelSize: 10 }
                     Divider {}
                     RowLayout {
                         Layout.fillWidth: true; spacing: 12
                         Image { Layout.preferredWidth: 22; Layout.preferredHeight: 22; source: "image://theme/weather-clear-night-symbolic" + (Controller.darkTheme ? "?theme=dark" : "?theme=light") }
-                        ColumnLayout { Layout.fillWidth: true; spacing: 4; Caption { text: qsTr("Night Light"); color: root.foreground } Caption { text: Displays.nightLightAvailable ? qsTr("Reduce blue light for warmer colors") : qsTr("Unavailable on this output"); font.pixelSize: 10 } }
+                        ColumnLayout { Layout.fillWidth: true; spacing: 4; Caption { text: qsTr("Gece ışığı"); color: root.foreground } Caption { text: Displays.nightLightAvailable ? qsTr("Daha sıcak renkler için mavi ışığı azalt") : qsTr("Bu ekranda kullanılamıyor"); font.pixelSize: 10 } }
                         Switch {
                             id: nightSwitch; checked: Displays.nightLightEnabled; enabled: Displays.nightLightAvailable && !Displays.colorBusy
                             onToggled: Displays.setNightLight(checked, Displays.temperature)
                             indicator: Rectangle {
                                 implicitWidth: 36; implicitHeight: 21; radius: 11; x: nightSwitch.leftPadding; y: nightSwitch.topPadding + nightSwitch.availableHeight / 2 - height / 2
-                                color: nightSwitch.checked ? Controller.themeColor("#43C773", Controller.themeMode, Controller.darkTheme) : (Controller.darkTheme ? Controller.themeColor("#42514A", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#BFD1C5", Controller.themeMode, Controller.darkTheme)); opacity: nightSwitch.enabled ? 1 : 0.4
+                                color: nightSwitch.checked ? Controller.accentColor : (Controller.darkTheme ? "#434A58" : "#C4CBD8"); opacity: nightSwitch.enabled ? 1 : 0.4
                                 Rectangle { width: 17; height: 17; radius: 9; x: nightSwitch.checked ? 17 : 2; y: 2; color: Controller.themeColor("#EDF8F0", Controller.themeMode, Controller.darkTheme) }
                             }
                         }
@@ -279,7 +286,7 @@ Item {
                         Image { Layout.preferredWidth: 22; Layout.preferredHeight: 22; source: "image://theme/sensors-temperature-symbolic" + (Controller.darkTheme ? "?theme=dark" : "?theme=light") }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 4
-                            Caption { text: qsTr("Color Temperature"); color: root.foreground }
+                            Caption { text: qsTr("Renk sıcaklığı"); color: root.foreground }
                             RowLayout {
                                 Layout.fillWidth: true
                                 Level {
@@ -297,16 +304,17 @@ Item {
                     }
                 }
                 Panel {
-                    Heading { text: qsTr("Wallpaper Preview") }
+                    visible: displaySection.currentIndex === 2
+                    Heading { text: qsTr("Duvar kâğıdı önizlemesi") }
                     Divider {}
                     RowLayout {
                         Layout.fillWidth: true; spacing: 12
                         Image { Layout.preferredWidth: Math.min(156, root.width * 0.17); Layout.preferredHeight: 90; source: Controller.wallpaperUrl.length ? Controller.wallpaperUrl : Product.wallpaperUrl; fillMode: Image.PreserveAspectCrop; clip: true; sourceSize: Qt.size(320, 180) }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 7
-                            Caption { text: qsTr("Current Wallpaper"); font.pixelSize: 10 }
+                            Caption { text: qsTr("Geçerli duvar kâğıdı"); font.pixelSize: 10 }
                             Caption { text: Controller.wallpaperUrl.length ? decodeURIComponent(Controller.wallpaperUrl.split("/").pop()) : qsTr("Mountain dawn"); maximumLineCount: 2; elide: Text.ElideRight }
-                            Action { Layout.fillWidth: true; text: qsTr("Choose Wallpaper…"); primary: true; onClicked: root.chooseWallpaper() }
+                            Action { Layout.fillWidth: true; text: qsTr("Duvar kâğıdını seç…"); primary: true; onClicked: root.chooseWallpaper() }
                         }
                     }
                 }

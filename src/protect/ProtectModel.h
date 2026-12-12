@@ -5,6 +5,7 @@
 #include <QProcess>
 #include <QTimer>
 #include <QVariantList>
+#include <QUrl>
 #include <atomic>
 #include <memory>
 
@@ -63,7 +64,7 @@ public:
     Q_INVOKABLE void dropCaches();
     Q_INVOKABLE void analyzeCleanup();
     Q_INVOKABLE void clean(const QStringList &keys);
-    Q_INVOKABLE void scanLargeFiles(int minimumMiB);
+    Q_INVOKABLE void scanLargeFiles(int minimumMiB, const QUrl &directory = {});
     Q_INVOKABLE void cancelLargeFileScan();
     Q_INVOKABLE bool trashFile(const QString &path);
     Q_INVOKABLE bool revealFile(const QString &path);

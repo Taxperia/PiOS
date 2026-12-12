@@ -7,6 +7,7 @@ import Fidan.Shell
 Rectangle {
     id: root
     readonly property var track: DesktopServices.media
+    readonly property var playingPlayers: DesktopServices.mediaPlayers.filter(player => player.playing)
     readonly property bool available: DesktopServices.mediaService.length > 0
     implicitHeight: content.implicitHeight + 24
     radius: 12
@@ -26,15 +27,15 @@ Rectangle {
             }
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 4
-                Text { Layout.fillWidth: true; text: root.available ? root.track.title || qsTr("Unknown track") : qsTr("Nothing playing"); elide: Text.ElideRight; color: Theme.text(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
-                Text { Layout.fillWidth: true; text: root.available ? root.track.artist || root.track.player || "" : qsTr("Open a music or video player"); elide: Text.ElideRight; color: Theme.muted(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 10 }
+                Text { Layout.fillWidth: true; text: root.track.title || qsTr("Unknown track"); elide: Text.ElideRight; color: Theme.text(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
+                Text { Layout.fillWidth: true; text: root.track.artist || root.track.player || ""; elide: Text.ElideRight; color: Theme.muted(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 10 }
             }
         }
         ComboBox {
-            Layout.fillWidth: true; visible: DesktopServices.mediaPlayers.length > 1
-            model: DesktopServices.mediaPlayers; textRole: "name"; valueRole: "id"
-            currentIndex: count > 0 ? DesktopServices.mediaPlayers.findIndex(player => player.id === DesktopServices.mediaService) : -1
-            onActivated: index => DesktopServices.selectPlayer(DesktopServices.mediaPlayers[index].id)
+            Layout.fillWidth: true; visible: count > 1
+            model: root.playingPlayers; textRole: "name"; valueRole: "id"
+            currentIndex: root.playingPlayers.findIndex(player => player.id === DesktopServices.mediaService)
+            onActivated: index => DesktopServices.selectPlayer(root.playingPlayers[index].id)
             Accessible.name: qsTr("Media player")
             palette.button: Theme.raised(Controller.darkTheme); palette.buttonText: Theme.text(Controller.darkTheme)
             palette.base: Theme.raised(Controller.darkTheme); palette.text: Theme.text(Controller.darkTheme)

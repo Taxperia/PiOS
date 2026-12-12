@@ -35,7 +35,7 @@ if [ "${FIDAN_SETUP_SESSION:-}" = 1 ] && [ ! -e "$preferences" ]; then
 darkTheme=true
 interfaceScale=1
 accentColor=#a8b8ff
-wallpaper=file:///usr/share/backgrounds/fidan/fidan-mountain-dawn-4k.png
+wallpaper=file:///usr/share/backgrounds/fidan/fidan-mountain-dawn-clean.png
 [panel]
 position=top
 EOF

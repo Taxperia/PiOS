@@ -9,6 +9,9 @@ namespace FidanAppearance {
 // PiOS has two palettes: neutral Dark and Light. The old green palette and the
 // old green default accent are migrated to them when preferences are read.
 inline QString defaultAccent() { return QStringLiteral("#3d8bfd"); }
+inline bool green(const QColor &color) {
+    return color.hslSaturationF() > 0.1 && color.hslHueF() >= 0.18 && color.hslHueF() < 0.46;
+}
 inline QString mode(QSettings &settings) {
     QString value=settings.value("appearance/themeMode",settings.value("appearance/darkTheme",true).toBool()?"dark":"light").toString();
     if(value=="green")value=QStringLiteral("dark");
@@ -16,7 +19,7 @@ inline QString mode(QSettings &settings) {
 }
 inline QColor accent(QSettings &settings) {
     QColor value(settings.value("appearance/accentColor",defaultAccent()).toString());
-    if(!value.isValid() || value.alpha()!=255 || value.name()==QStringLiteral("#63de8a"))value=QColor(defaultAccent());
+    if(!value.isValid() || value.alpha()!=255 || green(value))value=QColor(defaultAccent());
     return value;
 }
 inline bool dark(const QString &mode) {
@@ -29,7 +32,7 @@ inline QColor color(const QString &value,const QString &mode,bool dark) {
     QColor result(value);
     if(!result.isValid())return result;
     const qreal hue=result.hslHueF(),saturation=result.hslSaturationF();
-    if(saturation<0.55 && (hue<0 || (hue>=0.16 && hue<=0.76))) {
+    if(green(result) || (saturation<0.55 && (hue<0 || (hue>=0.16 && hue<=0.76)))) {
         int grey=qGray(result.rgb());
         int alpha=result.alpha();
         if(dark) {

@@ -91,6 +91,8 @@ int main(int argc, char *argv[])
     DesktopModel desktopItems;
     FilesModel desktopFiles(QStandardPaths::writableLocation(QStandardPaths::DesktopLocation));
     NotificationService notifications;
+    QObject::connect(&applications, &AppModel::systemActionRequested, &controller, &ShellController::requestPowerAction);
+    QObject::connect(&applications, &AppModel::launchFailed, &controller, &ShellController::actionFailed);
     QObject::connect(&desktopServices, &DesktopServices::actionFailed, &controller, &ShellController::actionFailed);
     QObject::connect(&desktopServices, &DesktopServices::microphoneOsdRequested, &controller,
         [&controller] { controller.showIndicator(QStringLiteral("microphone")); });
@@ -119,6 +121,10 @@ int main(int argc, char *argv[])
         });
 
     QDBusConnection::sessionBus().registerService(QStringLiteral("org.fidan.Shell"));
+    if (!controller.previewMode()) {
+        controller.updateTerminalAppearance();
+        QObject::connect(&controller, &ShellController::darkThemeChanged, &controller, &ShellController::updateTerminalAppearance);
+    }
     QDBusConnection::sessionBus().registerObject(QStringLiteral("/Shell"), &controller,
                                                   QDBusConnection::ExportAllSlots);
     notifications.registerOnSessionBus();

@@ -29,6 +29,7 @@ DesktopModel::DesktopModel(const QString &directory, QObject *parent)
                                + QStringLiteral("/fidan/shell.conf"), QSettings::IniFormat);
         const QString saved = settings.value(QStringLiteral("desktop/sortMode"), m_sortMode).toString();
         if (saved == QStringLiteral("Type") || saved == QStringLiteral("Date Modified")) m_sortMode = saved;
+        m_iconPositions = settings.value(QStringLiteral("desktop/iconPositions")).toMap();
     }
     QDir().mkpath(desktopPath());
     m_watcher.addPath(desktopPath());
@@ -105,9 +106,10 @@ void DesktopModel::refresh()
 
 void DesktopModel::setSortMode(const QString &mode)
 {
-    if (mode == m_sortMode || (mode != QStringLiteral("Name")
+    if ((mode == m_sortMode && m_iconPositions.isEmpty()) || (mode != QStringLiteral("Name")
         && mode != QStringLiteral("Type") && mode != QStringLiteral("Date Modified"))) return;
     m_sortMode = mode;
+    setIconPositions({});
     if (m_directory.isEmpty()) {
         QSettings settings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
                                + QStringLiteral("/fidan/shell.conf"), QSettings::IniFormat);
@@ -115,6 +117,34 @@ void DesktopModel::setSortMode(const QString &mode)
     }
     refresh();
     emit sortModeChanged();
+}
+
+void DesktopModel::setIconPositions(const QVariantMap &positions)
+{
+    QVariantMap accepted;
+    for (const auto &entry : m_entries) {
+        const auto cell = positions.value(entry.path).toMap();
+        if (!cell.contains("column") || !cell.contains("row")) continue;
+        const int column = cell.value("column").toInt();
+        const int row = cell.value("row").toInt();
+        if (column >= 0 && column < 512 && row >= 0 && row < 512)
+            accepted.insert(entry.path, QVariantMap{{"column", column}, {"row", row}});
+    }
+    if (accepted == m_iconPositions) return;
+    m_iconPositions = accepted;
+    if (m_directory.isEmpty()) {
+        QSettings settings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
+                               + QStringLiteral("/fidan/shell.conf"), QSettings::IniFormat);
+        settings.setValue(QStringLiteral("desktop/iconPositions"), m_iconPositions);
+    }
+    emit iconPositionsChanged();
+}
+
+bool DesktopModel::openPath(const QString &path)
+{
+    for (int row = 0; row < m_entries.size(); ++row)
+        if (m_entries.at(row).path == path) return open(row);
+    return false;
 }
 
 QStringList DesktopModel::paths() const

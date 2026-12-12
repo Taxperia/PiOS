@@ -53,6 +53,19 @@ private slots:
         QVERIFY(keys.contains("kernel")); QVERIFY(keys.contains("downloads")); QVERIFY(keys.contains("antivirus"));
         QVERIFY(model.protectionScore() >= 0 && model.protectionScore() <= 100);
     }
+    void scansSelectedFolderRecursivelyAndKeepsExternalFilesReadOnly() {
+        QTemporaryDir folder; QVERIFY(folder.isValid());
+        QVERIFY(QDir().mkpath(folder.filePath("nested")));
+        write(folder.filePath("nested/large.mkv"), 2 * 1024 * 1024);
+        write(folder.filePath("little.txt"), 64);
+        ProtectModel model;
+        model.scanLargeFiles(1, QUrl::fromLocalFile(folder.path()));
+        QTRY_VERIFY(!model.scanningLargeFiles());
+        QTRY_COMPARE(model.largeFiles().size(), 1);
+        const auto file = model.largeFiles().first().toMap();
+        QCOMPARE(file.value("name").toString(), "large.mkv");
+        QVERIFY(!file.value("canTrash").toBool());
+    }
     void interfaceLoads() {
         QQuickStyle::setStyle("Basic");
         ProtectModel model; AppStyle style; QQmlApplicationEngine engine;

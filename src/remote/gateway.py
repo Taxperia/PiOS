@@ -32,7 +32,7 @@ class Sessions:
         with self.lock:
             now = time.monotonic(); self.items = {key: value for key, value in self.items.items() if value['expires'] > now}
             if len(self.items) >= 32: raise PermissionError('Too many sessions')
-            sid = secrets.token_urlsafe(32); session = {'role': role, 'token': token, 'csrf': secrets.token_urlsafe(32), 'expires': now+broker.SESSION_IDLE_SECONDS, 'until':now+broker.SESSION_MAX_SECONDS}
+            sid = secrets.token_urlsafe(32); session = {'role': role, 'token': token, 'csrf': secrets.token_urlsafe(32), 'expires': now+broker.session_lifetime(role), 'until':now+broker.SESSION_MAX_SECONDS}
             self.items[sid] = session
             return sid, session
     def retry_after(self,ip):
@@ -51,7 +51,7 @@ class Sessions:
         with self.lock:
             now=time.monotonic();session=self.items.get(sid)
             if not session or min(session['expires'],session['until'])<=now:raise PermissionError('Sign in again')
-            session['expires']=min(now+broker.SESSION_IDLE_SECONDS,session['until'])
+            session['expires']=min(now+broker.session_lifetime(session['role']),session['until'])
         return sid
     def remove(self, cookie):
         try: sid = SimpleCookie(cookie)['__Host-pios_session'].value
@@ -67,7 +67,7 @@ class Gateway(ThreadingHTTPServer):
     def __init__(self, address, tls, paths=Paths(), web_root=None, novnc_root=Path('/usr/share/novnc'), ipc=broker.request):
         self.tls = tls; self.paths = paths; self.sessions = Sessions(); self.ipc = ipc
         self.web_root = Path(web_root or '/usr/share/fidan/remote'); self.novnc_root = Path(novnc_root)
-        self.wallpaper = Path('/usr/share/backgrounds/fidan/fidan-mountain-dawn.png')
+        self.wallpaper = Path('/usr/share/backgrounds/fidan/fidan-mountain-dawn-clean.png')
         self.slots = threading.BoundedSemaphore(16)
         super().__init__(address, Handler)
     def process_request(self, request, address):
@@ -108,12 +108,12 @@ class Handler(BaseHTTPRequestHandler):
             local = (ip.is_private or ip.is_loopback or ip.is_link_local) and not ip.is_multicast and not ip.is_unspecified
             return local and self.valid_host() and (self.server.paths.enabled or not self.server.paths.complete and self.server.paths.provision.is_file())
         except ValueError: return False
-    def reply(self, status, value, cookie=None):
+    def reply(self, status, value, cookie=None, cookie_age=0):
         body = json.dumps(value, ensure_ascii=False).encode()
         self.send_response(status); self.common_headers(); self.send_header('Content-Type','application/json; charset=utf-8')
         self.send_header('Content-Length',str(len(body)))
         if status==429:self.send_header('Retry-After',str(value.get('retryAfter',60)))
-        if cookie is not None: self.send_header('Set-Cookie', '__Host-pios_session='+cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+(str(broker.SESSION_IDLE_SECONDS) if cookie else '0'))
+        if cookie is not None: self.send_header('Set-Cookie', '__Host-pios_session='+cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+str(cookie_age))
         self.end_headers(); self.wfile.write(body)
     def common_headers(self):
         self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY')
@@ -180,7 +180,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     result = self.server.ipc({'command':'login', 'username':data.get('username'), 'password':data.get('password')})
                     sid, session = self.server.sessions.create('desktop', result['token'])
-                self.reply(200, {'role':session['role'], 'csrf':session['csrf']}, sid)
+                self.reply(200, {'role':session['role'], 'csrf':session['csrf']}, sid, broker.session_lifetime(session['role']))
             except (OSError, ValueError, KeyError): self.reply(401, {'error':'Sign-in failed'})
             finally: self.server.sessions.password_slots.release()
             return
@@ -195,7 +195,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self.server.ipc({'command':'renew','token':session['token']})
                 sid=self.server.sessions.renew(self.headers.get('Cookie',''))
-                self.reply(200,{'ok':True},sid)
+                self.reply(200,{'ok':True},sid, max(1, math.ceil(session['expires']-time.monotonic())))
             except (OSError,ValueError): self.reply(401,{'error':'Sign in again'})
             return
         self.reply(403, {'error':'Not allowed'})

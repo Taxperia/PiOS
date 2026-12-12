@@ -15,6 +15,8 @@ noscript{position:fixed;inset:0;z-index:40;display:grid;place-items:center;backg
 @media(max-height:720px){.login-clock{margin-bottom:16px}.login-clock time{font-size:32px}.avatar{width:54px;height:54px;margin-bottom:16px}#login{padding:24px 32px}.login-footnote{margin-top:16px}#login label{margin:14px 0}}
 /* Keep sign-in reachable on short screens. */
 main{display:flex;flex-direction:column;align-items:center}.card{flex:none;margin-block:auto}
+#login{background:#171c2bf5;backdrop-filter:none;text-align:left;border-radius:18px}#login .login-clock{text-align:left}
+#desktop-tools{position:absolute;z-index:7;right:12px;bottom:min(112px,19vh);max-width:calc(100% - 24px);color:#f1f3fa}#desktop-tools summary{width:max-content;margin-left:auto;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#171c2bef;cursor:pointer;font-size:12px}#desktop-tools[open] summary{margin-bottom:6px}#desktop-tools .desktop-tools-body{width:350px;max-width:100%;max-height:calc(100svh - min(112px,19vh) - 58px);overflow:auto;padding:14px;border:1px solid var(--line);border-radius:12px;background:#171c2bf7}#desktop-tools label{margin:4px 0 8px}#desktop-tools textarea{resize:vertical}#desktop-tools .row{margin:8px 0 13px}#desktop-tools button{font-size:12px;min-height:34px;padding:5px 9px}#desktop-tools p{font-size:12px;margin:6px 0 0}
 @media(prefers-reduced-motion:reduce){:root{--motion:0ms}.spinner{animation:none;border-color:#b8c6ff;border-right-color:transparent}.card{animation:none}}
 /* Keep the purple/ribbon design above for data-legacy-portal="true" previews. */
 body:not([data-legacy-portal="true"]) .wallpaper{background:linear-gradient(#07101935,#07101975),url('/wallpaper.png') center/cover no-repeat}

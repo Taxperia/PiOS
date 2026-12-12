@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "name": "Uptime Kuma",
+      "summary": "Web sitelerini ve ev sunucularını izle.",
+      "category": "Services",
+      "icon": "utilities-system-monitor",
+      "source": "guide",
+      "id": "io.uptimekuma.guide",
+      "description": "Kendi sunucunda çalışan izleme aracı. HTTP, TCP ve DNS denetimleri oluşturabilir, bildirim ve durum sayfaları ayarlayabilirsin.",
+      "features": ["Servis ve ağ denetimleri", "Durum sayfaları", "Bildirim kuralları"],
+      "website": "https://github.com/louislam/uptime-kuma/wiki/%F0%9F%94%A7-How-to-Install"
+    },
+    {
+      "name": "AdGuard Home",
+      "summary": "Ev ağında DNS tabanlı reklam ve izleyici filtreleme.",
+      "category": "Services",
+      "icon": "security-high",
+      "source": "guide",
+      "id": "com.adguard.home.guide",
+      "description": "Ağındaki cihazlar için kendi DNS hizmetini çalıştır. Kurulum kılavuzu, hizmeti başlatma ve ağını yapılandırma adımlarını içerir.",
+      "features": ["DNS filtreleri", "Cihaz bazında ayarlar", "Sorgu günlüğü"],
+      "website": "https://github.com/AdguardTeam/AdGuardHome/wiki/Getting-Started"
+    },
+    {
+      "name": "WhatsApp Web",
+      "summary": "WhatsApp sohbetlerini tarayıcıda aç.",
+      "category": "Internet",
+      "icon": "internet-chat",
+      "source": "web",
+      "id": "com.whatsapp.web",
+      "description": "Resmî WhatsApp Web istemcisine tarayıcından eriş ve telefonundaki WhatsApp hesabını bağla.",
+      "features": ["Sohbetler", "Dosya paylaşımı", "Bağlı cihazlar"],
+      "website": "https://web.whatsapp.com/"
+    }
+  ]
+}

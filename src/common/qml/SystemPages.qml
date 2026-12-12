@@ -45,13 +45,41 @@ Item {
         ColumnLayout {
             visible: root.category === "Storage"; Layout.fillWidth: true; spacing: 12
             SettingsControls.Card {
-                RowLayout { Layout.fillWidth: true; spacing: 14; SettingsControls.Icon { name:"drive-harddisk-symbolic"; Layout.preferredWidth: 42; Layout.preferredHeight: 42 } ColumnLayout { Layout.fillWidth: true; SettingsControls.Title { text: qsTr("Sistem diski") } SettingsControls.Caption { text: SettingsData.volumes.length ? qsTr("Toplam %1 · Kullanılan %2 · Boş %3").arg(SettingsData.volumes[0].totalText).arg(SettingsData.volumes[0].usedText).arg(SettingsData.volumes[0].freeText) : qsTr("Depolama bilgisi alınamıyor") } Rectangle { Layout.fillWidth: true; implicitHeight: 10; radius: 5; color: Controller.darkTheme ? Controller.themeColor("#304B4B", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#BCD3C5", Controller.themeMode, Controller.darkTheme); Rectangle { width: parent.width*(SettingsData.volumes.length ? SettingsData.volumes[0].percent/100 : 0); height: 10; radius: 5; color: Controller.accentColor } } } SettingsControls.Label { Layout.fillWidth: false; text: SettingsData.volumes.length ? Math.round(SettingsData.volumes[0].percent)+"%" : "—" } }
+                readonly property var disk: SettingsData.volumes.length ? SettingsData.volumes[0] : ({})
+                id: diskCard
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 14
+                    SettingsControls.Icon { name:"drive-harddisk-symbolic"; Layout.preferredWidth: 38; Layout.preferredHeight: 38 }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        SettingsControls.Title { text: qsTr("Sistem diski") }
+                        SettingsControls.Caption { text: diskCard.disk.totalText ? qsTr("%1 boş · %2 toplam").arg(diskCard.disk.freeText).arg(diskCard.disk.totalText) : qsTr("Depolama bilgisi alınamıyor") }
+                    }
+                    SettingsControls.Label { Layout.fillWidth: false; text: diskCard.disk.totalText ? Math.round(diskCard.disk.percent)+"%" : "—" }
+                }
+                UsageBar { percent: diskCard.disk.percent || 0 }
+                SettingsControls.InfoRow { label: qsTr("Kullanılan alan"); value: diskCard.disk.usedText || "—" }
             }
             SettingsControls.Title { text: qsTr("Bölümler ve bağlı sürücüler") }
             SettingsControls.Card {
-                Repeater { model: SettingsData.volumes; delegate: RowLayout { required property var modelData; Layout.fillWidth: true; spacing: 14; SettingsControls.Icon { name:"drive-harddisk-symbolic" } ColumnLayout { Layout.fillWidth:false; Layout.preferredWidth:root.width*0.24; Layout.maximumWidth:root.width*0.27; SettingsControls.Label { text: modelData.mount; font.bold: true } SettingsControls.Caption { text: modelData.filesystem+" · "+modelData.totalText } } Rectangle { Layout.fillWidth: true; Layout.preferredWidth:root.width*0.3; Layout.minimumWidth:40; implicitHeight: 7; radius: 4; color: Controller.darkTheme ? "#304B4B" : "#C8C8C8"; Rectangle { width: parent.width*modelData.percent/100; height: 7; radius: 4; color: modelData.percent>90 ? "#E8A45D" : Controller.accentColor } } SettingsControls.Caption { Layout.fillWidth: false; Layout.preferredWidth:root.width*0.20; Layout.maximumWidth:root.width*0.20; text: modelData.usedText+" / "+modelData.totalText; horizontalAlignment: Text.AlignRight } SettingsControls.Label { Layout.fillWidth: false; text: Math.round(modelData.percent)+"%" } } }
+                Repeater {
+                    model: SettingsData.volumes
+                    delegate: ColumnLayout {
+                        required property var modelData
+                        Layout.fillWidth: true; spacing: 5
+                        SettingsControls.InfoRow {
+                            iconName: "drive-harddisk-symbolic"
+                            label: modelData.mount + " · " + modelData.filesystem
+                            value: qsTr("%1 boş · %2 toplam").arg(modelData.freeText).arg(modelData.totalText)
+                        }
+                        UsageBar { percent: modelData.percent; implicitHeight: 5 }
+                    }
+                }
+                SettingsControls.Caption { visible: !SettingsData.volumes.length; text: qsTr("Bağlı sürücü bilgisi bulunamadı.") }
             }
-            SettingsControls.Title { text: qsTr("Ek araçlar") }
+            SettingsControls.Title { text: qsTr("Alan aç ve sürücüleri yönet") }
+            SettingsControls.Link { label: qsTr("Büyük dosyaları bul"); hint: qsTr("Bir boyut eşiği seç ve PiProtect ile tara"); iconName: "system-search-symbolic"; onTriggered: Controller.openStorageCare(true) }
+            SettingsControls.Link { label: qsTr("Depolamayı temizle"); hint: qsTr("Temizleyebileceğin önbellekleri ve geçici dosyaları incele"); iconName: "user-trash-symbolic"; onTriggered: Controller.openStorageCare(false) }
             SettingsControls.Link { label: qsTr("Diskleri yönet"); hint: SettingsData.toolAvailable("storage") ? qsTr("Bölümler, sürücü bilgileri ve disk sağlığı") : qsTr("GNOME Disks veya bölüm yöneticisi kurulu değil"); iconName:"drive-harddisk-symbolic"; onTriggered: { if (SettingsData.toolAvailable("storage")) SettingsData.openTool("storage"); else root.showSheet("storageTools") } }
             SettingsControls.Link { label: qsTr("Depolama analizi"); hint: SettingsData.toolAvailable("usage") ? qsTr("Alan kaplayan klasörleri incele") : qsTr("Disk Usage Analyzer veya Filelight kurulu değil"); iconName:"view-statistics-symbolic"; onTriggered: { if (SettingsData.toolAvailable("usage")) SettingsData.openTool("usage"); else root.showSheet("storageTools") } }
             SettingsControls.Button { text: qsTr("Bilgileri yenile"); onClicked: SettingsData.refreshSystem() }
@@ -61,8 +89,8 @@ Item {
             MachineCard { Layout.preferredWidth: root.width*0.7; Layout.alignment: Qt.AlignTop }
             SettingsControls.Card {
                 Layout.preferredWidth: root.width*0.3; Layout.alignment: Qt.AlignTop
-                Image { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 64; Layout.preferredHeight: 64; source: "image://theme/org.fidan.Shell" }
-                SettingsControls.Title { text: Product.name; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 22 }
+                Image { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 64; Layout.preferredHeight: 64; source: "image://theme/org.fidan.PiOS" }
+                SettingsControls.Title { text: "PiOS"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 22 }
                 SettingsControls.Caption { text: Product.version+" · "+Product.channel; horizontalAlignment: Text.AlignHCenter }
                 SettingsControls.Caption { text: qsTr("Özgür yazılım, açık kaynak."); horizontalAlignment: Text.AlignHCenter }
                 SettingsControls.Button { Layout.fillWidth: true; text: qsTr("Lisanslar"); onClicked: root.navigate("System/licenses") }
@@ -73,6 +101,20 @@ Item {
         }
         SettingsControls.Caption { visible: SettingsData.actionError.length>0; text: SettingsData.actionError; color: Controller.darkTheme ? Controller.themeColor("#FFB3A3", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#A43138", Controller.themeMode, Controller.darkTheme) }
     }
+    component UsageBar: Rectangle {
+        id: meter
+        property real percent: 0
+        Layout.fillWidth: true; implicitHeight: 9; radius: height / 2
+        color: Controller.darkTheme ? "#343b4b" : "#dce2ee"
+        Accessible.role: Accessible.ProgressBar
+        Accessible.name: qsTr("Kullanılan alan")
+        Accessible.description: Math.round(percent) + "%"
+        Rectangle {
+            width: parent.width * Math.min(100, Math.max(0, meter.percent)) / 100
+            height: parent.height; radius: parent.radius
+            color: meter.percent >= 90 ? "#db9c51" : Controller.accentColor
+        }
+    }
     Dialog {
         id: recoveryDialog; anchors.centerIn: parent; width: Math.max(280, Math.min(420, root.width - 20)); modal: true
         implicitHeight: 300
@@ -81,24 +123,44 @@ Item {
         contentItem: Label { wrapMode: Text.WordWrap; text: qsTr("Çalışmalarını kaydet. Bu işlem son güncelleme öncesindeki PiOS paketlerini geri yükler; kişisel dosyaların ve Debian'ın diğer paketleri geri alınmaz.") }
         onAccepted: Updates.rollback()
     }
-    SettingsControls.Card {
+    ColumnLayout {
             id:detailBody; width:root.width; visible:root.sheet.length>0
-            contentSpacing: 13
+            spacing: 13
             ColumnLayout {
                 visible: root.sheet === "date"; Layout.fillWidth: true
                 SettingsControls.Label { text: qsTr("Saat dilimini değiştir") }
                 TextField { id: timezoneInput; Layout.fillWidth: true; text: SettingsData.info.timezone || "UTC"; placeholderText: "Europe/Istanbul"; maximumLength: 100; Accessible.name: qsTr("Saat dilimi") }
                 SettingsControls.Button { text: qsTr("Uygula"); enabled: !SettingsData.actionBusy && !Controller.mockMode; onClicked: SettingsData.setTimezone(timezoneInput.text) }
             }
-            ColumnLayout {
+            SettingsControls.Card {
                 visible: root.sheet === "region"; Layout.fillWidth: true
-                SettingsControls.Label { text: qsTr("Sonraki oturumun dili") }
+                SettingsControls.Title { text: qsTr("Görüntüleme dili") }
+                SettingsControls.InfoRow { label: qsTr("Geçerli oturum"); value: SettingsData.info.locale }
                 SettingsControls.Combo { model: ["Türkçe", "English"]; currentIndex: Controller.sessionLanguage.startsWith("tr") ? 0 : 1; onActivated: Controller.sessionLanguage = currentIndex === 0 ? "tr_TR.UTF-8" : "en_US.UTF-8" }
-                SettingsControls.Label { text: qsTr("Panelde tarih biçimi") }
-                SettingsControls.Combo { model: [qsTr("Sistem diline göre"), "2026-11-11", "11.11.2026"]; currentIndex: ["locale","iso","day-first"].indexOf(Controller.dateFormat); onActivated: Controller.dateFormat = ["locale","iso","day-first"][currentIndex] }
+                SettingsControls.Caption { text: qsTr("Yeni dil sonraki masaüstü oturumunda uygulanır.") }
+            }
+            SettingsControls.Card {
+                visible: root.sheet === "region"
+                readonly property date today: new Date()
+                id: formats
+                SettingsControls.Title { text: qsTr("Bölge ve tarih biçimi") }
+                SettingsControls.InfoRow { label: qsTr("Saat dilimi"); value: SettingsData.info.timezone }
+                SettingsControls.Combo {
+                    Accessible.name: qsTr("Görev çubuğunda tarih biçimi")
+                    model: [qsTr("Sistem biçimi · %1").arg(Qt.formatDate(formats.today, Qt.locale().dateFormat(Locale.ShortFormat))),
+                            Qt.formatDate(formats.today, "yyyy-MM-dd"), Qt.formatDate(formats.today, "dd.MM.yyyy")]
+                    currentIndex: ["locale","iso","day-first"].indexOf(Controller.dateFormat)
+                    onActivated: Controller.dateFormat = ["locale","iso","day-first"][currentIndex]
+                }
+                SettingsControls.Link { label: qsTr("Tarih ve saat ayarları"); iconName: "preferences-system-time-symbolic"; onTriggered: root.showSheet("date") }
+            }
+            SettingsControls.Card {
+                visible: root.sheet === "region"
+                SettingsControls.Title { text: qsTr("Klavye düzeni") }
+                SettingsControls.Combo { property var layouts:["us","tr","de","gb"]; model:["English (US)","Türkçe","Deutsch","English (UK)"]; currentIndex:Math.max(0,layouts.indexOf(Controller.keyboardLayout)); onActivated:Controller.keyboardLayout=layouts[currentIndex] }
+                SettingsControls.Caption { text: qsTr("Yeni düzen sonraki masaüstü oturumunda uygulanır.") }
             }
             ColumnLayout { visible: root.sheet === "date"; Layout.fillWidth: true; SettingsControls.InfoRow { label:qsTr("Yerel saat"); value: SettingsData.info.time } SettingsControls.InfoRow { label:qsTr("Saat dilimi"); value:SettingsData.info.timezone } SettingsControls.Toggle { label:qsTr("Otomatik saat eşitleme"); hint: SettingsData.info.ntpAvailable ? qsTr("Sistem yetkilendirmesi gerekebilir") : qsTr("Bu ortamda saat eşitleme hizmeti kullanılamıyor"); checked: SettingsData.info.ntpEnabled; enabled: SettingsData.info.ntpAvailable && !SettingsData.actionBusy; onToggled: value => SettingsData.setNtp(value) } }
-            ColumnLayout { visible: root.sheet === "region"; Layout.fillWidth: true; SettingsControls.InfoRow { label:qsTr("Sistem dili"); value:SettingsData.info.locale } SettingsControls.Label { text:qsTr("Klavye düzeni") } SettingsControls.Combo { property var layouts:["us","tr","de","gb"]; model:["English (US)","Türkçe","Deutsch","English (UK)"]; currentIndex:Math.max(0,layouts.indexOf(Controller.keyboardLayout)); onActivated:Controller.keyboardLayout=layouts[currentIndex] } SettingsControls.Caption { text:qsTr("Dil ve klavye tercihi sonraki masaüstü oturumunda uygulanır. Ek diller için Debian dil paketleri gerekir.") } }
             ColumnLayout { visible: root.sheet === "users"; Layout.fillWidth: true; SettingsControls.InfoRow { label:qsTr("Kullanıcı"); value:SettingsData.info.user } SettingsControls.InfoRow { label:qsTr("Ev klasörü"); value:SettingsData.info.home } SettingsControls.Caption { text: SettingsData.toolAvailable("users") ? qsTr("Hesap değişiklikleri yönetici yetkisi isteyebilir.") : qsTr("Bu sistemde grafik hesap yöneticisi kurulu değil.") } SettingsControls.Button { text:qsTr("Hesapları yönet"); enabled:SettingsData.toolAvailable("users"); onClicked:SettingsData.openTool("users") } }
             SettingsControls.Caption { visible: root.sheet === "backup" || root.sheet === "storageTools"; text: root.sheet === "backup" ? qsTr("Dosya yedeklerini yönetmek için Déjà Dup gibi bir yedekleme uygulaması kullanabilirsin. Burada otomatik yedekleme etkinleştirilmiş değildir.") : qsTr("Diskleri yönetmek için GNOME Disks, klasör boyutlarını incelemek için Disk Usage Analyzer kullanabilirsin. Bu araçlar ayrıca kurulur.") }
             SettingsControls.Button { visible:root.sheet === "backup" && SettingsData.toolAvailable("backup"); text:qsTr("Yedekleme ve geri yüklemeyi aç"); onClicked:SettingsData.openTool("backup") }

@@ -31,6 +31,13 @@ Item {
             SettingsControls.Title { text:qsTr("Oturum") }
             SettingsControls.Caption { text:qsTr("Yeniden başlatmadan veya kapatmadan önce çalışmalarını kaydet.") }
             RowLayout { Layout.fillWidth:true; SettingsControls.Button { text:qsTr("Ekranı kilitle"); enabled:Controller.lockAvailable; onClicked:Controller.lockSession() } SettingsControls.Button { text:qsTr("Yeniden başlat…"); enabled:Controller.powerActionsAvailable && !Controller.mockMode; onClicked:{ power.action="restart"; power.open() } } SettingsControls.Button { text:qsTr("Kapat…"); enabled:Controller.powerActionsAvailable && !Controller.mockMode; onClicked:{ power.action="shutdown"; power.open() } } }
+            RowLayout {
+                Layout.fillWidth: true
+                SettingsControls.Button { text: qsTr("Uykuya al"); enabled: Controller.suspendAvailable && !Controller.mockMode; onClicked: Controller.requestPowerAction("suspend") }
+                SettingsControls.Button { text: qsTr("Hazırda beklet"); enabled: Controller.hibernateAvailable; onClicked: Controller.requestPowerAction("hibernate") }
+                SettingsControls.Button { text: qsTr("Oturumu kapat…"); enabled: !Controller.mockMode; onClicked: { power.action = "logout"; power.open() } }
+            }
+            SettingsControls.Caption { visible: !Controller.hibernateAvailable; text: qsTr("Hazırda bekletme bu oturumda kullanılamıyor.") }
         }
         SettingsControls.Card {
             visible:root.category === "Keyboard & Mouse"
@@ -41,20 +48,18 @@ Item {
         }
         SettingsControls.Link { visible:root.category === "Keyboard & Mouse"; label:qsTr("Klavye ve fare aygıtları"); hint:qsTr("İşaretçi, tuş tekrarı ve aygıt seçenekleri"); iconName:"input-mouse-symbolic"; enabled:SettingsData.toolAvailable("input"); onTriggered:Controller.openSystemTool("input") }
         SettingsControls.Card { visible:root.category === "Keyboard & Mouse"; SettingsControls.Title { text:qsTr("Kısayollar") } Repeater { model:[{name:qsTr("Uygulamalar arasında geçiş"),key:"Alt + Tab"},{name:qsTr("Pencereyi kapat"),key:"Alt + F4"},{name:qsTr("Dosyalar"),key:"Super + E"},{name:qsTr("Ayarlar"),key:"Super + I"},{name:qsTr("Ekranı kilitle"),key:"Super + L"},{name:qsTr("Görev yöneticisi"),key:"Ctrl + Shift + Esc"}]; SettingsControls.InfoRow { required property var modelData; label:modelData.name; value:modelData.key } } }
-        SettingsControls.Link { visible:root.category === "Applications"; label:qsTr("Uygulama mağazası"); hint:qsTr("Debian ve Flatpak uygulamalarını kur, aç veya kaldır"); iconName:"system-software-install-symbolic"; onTriggered:Controller.openSoftwareCenter() }
-        SettingsControls.Card {
-            visible:root.category === "Applications"
-            SettingsControls.Title { text:qsTr("Varsayılan uygulamalar") }
-            SettingsControls.Caption { text:qsTr("Dosya türlerini hangi uygulamanın açacağını seç") }
-            GridLayout { Layout.fillWidth:true; columns:root.width>760?2:1; columnSpacing:20; rowSpacing:14
-                Repeater { model:root.category === "Applications" ? [{label:qsTr("Web tarayıcısı"),mime:"x-scheme-handler/http"},{label:qsTr("Metin dosyaları"),mime:"text/plain"},{label:qsTr("PNG fotoğrafları"),mime:"image/png"},{label:qsTr("MP4 videoları"),mime:"video/mp4"},{label:qsTr("MP3 ses dosyaları"),mime:"audio/mpeg"}] : []
-                    ColumnLayout { id:app; required property var modelData; readonly property var choices:Controller.applicationChoices(modelData.mime); property string currentDefault:Controller.defaultApplication(modelData.mime); Layout.fillWidth:true; SettingsControls.Label { text:app.modelData.label } SettingsControls.Combo { model:app.choices.map(function(choice){return choice.name}); currentIndex:app.choices.findIndex(function(choice){return choice.id===app.currentDefault}); displayText:currentIndex>=0?currentText:app.currentDefault||qsTr("Uygulama seç"); enabled:app.choices.length>0; onActivated:{ const selected=app.choices[currentIndex].id; if(Controller.setDefaultApplication(app.modelData.mime,selected)){ app.currentDefault=selected; root.feedback=qsTr("Varsayılan uygulama kaydedildi.") } } } }
-                }
-            }
-        }
         SettingsControls.Card { visible:root.category === "Privacy"; SettingsControls.Title { text:qsTr("Bildirimler") } SettingsControls.Toggle { label:qsTr("Bildirim başlıklarını göster"); hint:qsTr("Bildirim geçmişine üst panelden ulaşabilirsin"); checked:Controller.notificationsEnabled; onToggled:value=>Controller.notificationsEnabled=value } }
         SettingsControls.Card { visible:root.category === "Privacy"; SettingsControls.Title { text:qsTr("Oturum güvenliği") } SettingsControls.Caption { text:qsTr("Gerçek ekran kilidi, Debian hesabının parolası ve Wayland oturum kilitleme protokolünü kullanır.") } SettingsControls.Button { text:qsTr("Şimdi kilitle"); enabled:Controller.lockAvailable; onClicked:Controller.lockSession() } }
         SettingsControls.Caption { visible:root.feedback.length>0; text:root.feedback; color:Controller.accentColor }
     }
-    Dialog { id:power; property string action:""; parent:Overlay.overlay; anchors.centerIn:parent; modal:true; title:action==="restart"?qsTr("Yeniden başlatılsın mı?"):qsTr("Bilgisayar kapatılsın mı?"); standardButtons:Dialog.Ok | Dialog.Cancel; SettingsControls.Label { width:320; text:qsTr("Devam etmeden önce açık çalışmalarını kaydet.") } onAccepted:Controller.requestPowerAction(action) }
+    Dialog {
+        id: power
+        property string action: ""
+        parent: Overlay.overlay; anchors.centerIn: parent; modal: true
+        title: action === "restart" ? qsTr("Yeniden başlatılsın mı?") :
+               action === "logout" ? qsTr("Oturum kapatılsın mı?") : qsTr("Bilgisayar kapatılsın mı?")
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        SettingsControls.Label { width: 320; text: qsTr("Devam etmeden önce açık çalışmalarını kaydet.") }
+        onAccepted: Controller.requestPowerAction(action)
+    }
 }

@@ -21,6 +21,9 @@ USER = re.compile(r'[a-z][a-z0-9_-]{1,30}')
 SESSION_IDLE_SECONDS=20*60
 SESSION_MAX_SECONDS=8*3600
 
+def session_lifetime(role):
+    return SESSION_IDLE_SECONDS if role == 'setup' else SESSION_MAX_SECONDS
+
 
 def canonical_username(value):
     if not isinstance(value,str) or not value.isascii():return None
@@ -186,7 +189,9 @@ class Broker:
                 if username is None:raise PermissionError('Sign-in failed')
                 uid = self.authenticate(username, password)
                 if uid is None or uid < 1000: raise PermissionError('Sign-in failed')
-            token = secrets.token_urlsafe(32); self.sessions[token] = (uid, now+SESSION_IDLE_SECONDS, 'setup' if setup else 'desktop', now+SESSION_MAX_SECONDS)
+            role = 'setup' if setup else 'desktop'
+            token = secrets.token_urlsafe(32)
+            self.sessions[token] = (uid, now+session_lifetime(role), role, now+SESSION_MAX_SECONDS)
             return token
     def renew(self, token):
         if not isinstance(token,str): raise PermissionError('Sign in again')
@@ -196,7 +201,7 @@ class Broker:
             if session[2]=='setup':
                 if self.paths.complete or not self.paths.provision.is_file(): raise PermissionError('Setup is complete')
             elif not self.paths.complete or not self.paths.enabled: raise PermissionError('Desktop access is disabled')
-            self.sessions[token]=(session[0],min(now+SESSION_IDLE_SECONDS,session[3]),session[2],session[3])
+            self.sessions[token]=(session[0],min(now+session_lifetime(session[2]),session[3]),session[2],session[3])
     def connect(self, token):
         if not isinstance(token, str): raise ValueError('Invalid session token')
         with self.lock: session = self.sessions.get(token)

@@ -17,6 +17,7 @@
 #include <QUrl>
 #include "../common/DesktopLaunch.h"
 #include <QtConcurrentRun>
+#include <algorithm>
 
 StoreModel::StoreModel(QObject *parent)
     : QAbstractListModel(parent)
@@ -130,9 +131,11 @@ void StoreModel::setInstalledOnly(bool installedOnly)
 
 void StoreModel::loadCatalog()
 {
-    QString path = qEnvironmentVariable("FIDAN_STORE_CATALOG", QStringLiteral("/usr/share/fidan/store/catalog.json"));
-    const bool development = !QFile::exists(path);
-    if (development) path = QStringLiteral(FIDAN_SOURCE_DIR "/data/store/catalog.json");
+    const QString sourceCatalog = QStringLiteral(FIDAN_SOURCE_DIR "/data/store/catalog.json");
+    const bool fromSource = !QCoreApplication::applicationDirPath().startsWith("/usr/") && QFile::exists(sourceCatalog);
+    QString path = qEnvironmentVariable("FIDAN_STORE_CATALOG", fromSource ? sourceCatalog : QStringLiteral("/usr/share/fidan/store/catalog.json"));
+    const bool development = path == sourceCatalog || (!QFile::exists(path) && fromSource);
+    if (development) path = sourceCatalog;
     m_entries.clear();
     QSet<QString> seen;
     if (!loadCatalogFile(path, seen)) {
@@ -187,9 +190,12 @@ bool StoreModel::loadCatalogFile(const QString &path, QSet<QString> &seen)
         for (const auto &feature : object.value(QStringLiteral("features")).toArray()) entry.features.append(feature.toString());
         for (const auto &arch : object.value(QStringLiteral("architectures")).toArray()) entry.architectures.append(arch.toString());
         entry.website = object.value(QStringLiteral("website")).toString();
+        const QUrl website(entry.website);
+        const bool link = (entry.source == "web" || entry.source == "guide") && website.scheme() == "https"
+            && !website.host().isEmpty() && website.userInfo().isEmpty();
         const bool validId = entry.source == QStringLiteral("apt")
             ? aptId.match(entry.identifier).hasMatch()
-            : entry.source == QStringLiteral("flatpak") && flatpakId.match(entry.identifier).hasMatch();
+            : (entry.source == "flatpak" || link) && flatpakId.match(entry.identifier).hasMatch();
         const QString key = entry.source + QLatin1Char(':') + entry.identifier;
         if (!entry.name.isEmpty() && validId && !seen.contains(key)) { seen.insert(key); m_entries.append(entry); }
     }
@@ -266,11 +272,19 @@ void StoreModel::installOrRemove(int row)
     beginOperation(m_visible.at(row), m_entries.at(m_visible.at(row)).installed);
 }
 
+void StoreModel::installEntry(int row)
+{
+    if (row < 0 || row >= m_visible.size()) return;
+    const int sourceRow = m_visible.at(row);
+    if (!m_entries.at(sourceRow).installed) beginOperation(sourceRow, false);
+}
+
 void StoreModel::beginOperation(int sourceRow, bool removing, bool updating)
 {
     if (busy() || sourceRow < 0 || sourceRow >= m_entries.size()) return;
     m_activeSourceRow = sourceRow;
     const Entry &entry = m_entries.at(m_activeSourceRow);
+    if (entry.source != "apt" && entry.source != "flatpak") { m_activeSourceRow = -1; return; }
     if (!removing && !compatible(entry)) { m_activeSourceRow=-1; setError(tr("Bu uygulama cihazının mimarisi için sunulmuyor.")); return; }
     m_removing = removing;
     m_updating = updating;
@@ -458,8 +472,13 @@ bool StoreModel::openEntry(int row)
 
 bool StoreModel::openApplication(int sourceRow)
 {
-    if (sourceRow<0 || sourceRow>=m_entries.size() || busy()) return false;
+    if (sourceRow<0 || sourceRow>=m_entries.size()) return false;
     const Entry &entry = m_entries.at(sourceRow);
+    if (entry.source == "web" || entry.source == "guide") {
+        const bool opened = QDesktopServices::openUrl(QUrl(entry.website));
+        if (!opened) setError(tr("The official site could not be opened."));
+        return opened;
+    }
     if (!entry.installed) return false;
     m_lastIdentifier.clear();
     bool opened = false;
@@ -540,6 +559,18 @@ void StoreModel::selectEntry(int row)
     m_metadata.clear(); emit selectedAppChanged(); queryDetails();
 }
 
+void StoreModel::selectApplication(const QString &identifier)
+{
+    const auto entry = std::find_if(m_entries.cbegin(), m_entries.cend(), [&identifier](const Entry &item) {
+        return item.identifier == identifier;
+    });
+    if (entry == m_entries.cend()) return;
+    m_selectedIdentifier = entry->identifier;
+    m_metadata.clear();
+    emit selectedAppChanged();
+    queryDetails();
+}
+
 void StoreModel::clearSelection()
 {
     m_selectedIdentifier.clear(); emit selectedAppChanged();
@@ -572,6 +603,7 @@ void StoreModel::queryDetails()
     }
     const int row=selectedSourceRow(); if(row<0) return;
     const Entry entry=m_entries.at(row);
+    if (entry.source != "flatpak" && entry.source != "apt") return;
     auto *query=new QProcess(this); m_details=query;
     auto environment=QProcessEnvironment::systemEnvironment(); environment.insert(QStringLiteral("LC_ALL"),QStringLiteral("C.UTF-8")); query->setProcessEnvironment(environment);
     m_metadata.insert(QStringLiteral("loading"),true); emit selectedAppChanged();

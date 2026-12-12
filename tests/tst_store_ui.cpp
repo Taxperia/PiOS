@@ -92,6 +92,16 @@ elif command=='uninstall': state.unlink(missing_ok=True)
         QVERIFY(!model.selectedApp().value("installed").toBool());
         QVERIFY(!QFile::exists(tools.filePath("org.gimp.GIMP.installed")));
     }
+    void servicesAndWebAppsHaveOfficialLinks() {
+        StoreModel model; QTRY_VERIFY(!model.busy());
+        model.setCategory("Services"); QCOMPARE(model.rowCount(), 2);
+        model.selectApplication("io.uptimekuma.guide");
+        QCOMPARE(model.selectedApp().value("source").toString(), "guide");
+        QVERIFY(model.selectedApp().value("website").toString().startsWith("https://github.com/louislam/"));
+        model.installSelected(); QVERIFY(!model.busy());
+        model.selectApplication("com.whatsapp.web");
+        QCOMPARE(model.selectedApp().value("website").toString(), "https://web.whatsapp.com/");
+    }
     void opensDetailPageAndReturnsToSearch() {
         StoreModel model; AppStyle style; QTRY_VERIFY(!model.busy());
         QQmlApplicationEngine engine; QStringList warnings;

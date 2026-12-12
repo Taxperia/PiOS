@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QColor>
 
 class QTimer;
@@ -29,6 +30,12 @@ class ShellController final : public QObject
     Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY reducedMotionChanged)
     Q_PROPERTY(double interfaceScale READ interfaceScale WRITE setInterfaceScale NOTIFY interfaceScaleChanged)
     Q_PROPERTY(bool quickSettingsVisible READ quickSettingsVisible WRITE setQuickSettingsVisible NOTIFY quickSettingsVisibleChanged)
+    Q_PROPERTY(QString panelFlyout READ panelFlyout NOTIFY panelFlyoutChanged)
+    Q_PROPERTY(bool panelLauncherVisible READ panelLauncherVisible WRITE setPanelLauncherVisible NOTIFY preferencesChanged)
+    Q_PROPERTY(bool panelTaskIcons READ panelTaskIcons WRITE setPanelTaskIcons NOTIFY preferencesChanged)
+    Q_PROPERTY(QVariantMap panelAppearance READ panelAppearance NOTIFY preferencesChanged)
+    Q_PROPERTY(QStringList panelPins READ panelPins NOTIFY preferencesChanged)
+    Q_PROPERTY(QVariantMap panelTask READ panelTask NOTIFY panelTaskChanged)
     Q_PROPERTY(bool launcherVisible READ launcherVisible WRITE setLauncherVisible NOTIFY launcherVisibleChanged)
     Q_PROPERTY(bool settingsVisible READ settingsVisible NOTIFY settingsVisibleChanged)
     Q_PROPERTY(bool softwareCenterVisible READ softwareCenterVisible NOTIFY softwareCenterVisibleChanged)
@@ -50,10 +57,12 @@ class ShellController final : public QObject
     Q_PROPERTY(int activeWorkspace READ activeWorkspace NOTIFY activeWorkspaceChanged)
     Q_PROPERTY(bool powerProfilesAvailable READ powerProfilesAvailable CONSTANT)
     Q_PROPERTY(bool powerActionsAvailable READ powerActionsAvailable CONSTANT)
+    Q_PROPERTY(bool suspendAvailable READ suspendAvailable CONSTANT)
+    Q_PROPERTY(bool hibernateAvailable READ hibernateAvailable CONSTANT)
     Q_PROPERTY(bool lockAvailable READ lockAvailable CONSTANT)
     Q_PROPERTY(QString powerProfile READ powerProfile NOTIFY powerProfileChanged)
     Q_PROPERTY(QStringList pinnedApps READ pinnedApps CONSTANT)
-    Q_PROPERTY(QStringList runningApps READ runningApps NOTIFY runningAppsChanged)
+    Q_PROPERTY(QStringList runningApps READ runningApps CONSTANT)
     Q_PROPERTY(QString clockText READ clockText NOTIFY clockChanged)
     Q_PROPERTY(QString dateText READ dateText NOTIFY clockChanged)
     Q_PROPERTY(int welcomeStep READ welcomeStep WRITE setWelcomeStep NOTIFY preferencesChanged)
@@ -75,6 +84,7 @@ public:
     void setKeyboardLayout(const QString &value);
     QString systemSummary() const;
     Q_INVOKABLE bool openSystemTool(const QString &tool);
+    Q_INVOKABLE void openStorageCare(bool largeFiles);
     Q_INVOKABLE void openSettingsPage(const QString &page);
     bool previewMode() const { return m_previewMode; }
     bool mockMode() const { return m_mockMode; }
@@ -97,6 +107,20 @@ public:
     void setInterfaceScale(double scale);
     bool quickSettingsVisible() const { return m_quickSettingsVisible; }
     void setQuickSettingsVisible(bool visible);
+    QString panelFlyout() const { return m_panelFlyout; }
+    bool panelLauncherVisible() const { return m_panelLauncherVisible; }
+    void setPanelLauncherVisible(bool visible);
+    bool panelTaskIcons() const { return m_panelTaskIcons; }
+    void setPanelTaskIcons(bool icons);
+    QVariantMap panelAppearance() const { return m_panelAppearance; }
+    Q_INVOKABLE void setPanelOption(const QString &key, const QVariant &value);
+    QStringList panelPins() const { return m_panelPins; }
+    QVariantMap panelTask() const { return m_panelTask; }
+    Q_INVOKABLE void togglePanelPin(const QString &desktopId);
+    Q_INVOKABLE void openTaskMenu(const QVariantMap &task);
+    Q_INVOKABLE void inspectTask(const QString &process);
+    bool suspendAvailable() const { return m_suspendAvailable; }
+    bool hibernateAvailable() const { return m_hibernateAvailable; }
     bool launcherVisible() const { return m_launcherVisible; }
     void setLauncherVisible(bool visible);
     bool settingsVisible() const { return m_settingsVisible; }
@@ -142,13 +166,17 @@ public:
     Q_INVOKABLE void dismissWelcome() { if (m_firstBootVisible) { m_firstBootVisible = false; emit firstBootVisibleChanged(); } }
 
     Q_INVOKABLE void toggleQuickSettings();
+    Q_INVOKABLE void togglePanelFlyout(const QString &name);
+    Q_INVOKABLE void closePanelFlyout();
     Q_INVOKABLE void toggleLauncher();
     Q_INVOKABLE void openFileManager();
+    Q_INVOKABLE void openTrash();
     Q_INVOKABLE void openSettings();
     Q_INVOKABLE void closeSettings();
     Q_INVOKABLE void openSoftwareCenter();
     Q_INVOKABLE void closeSoftwareCenter();
     Q_INVOKABLE void openTerminal();
+    void updateTerminalAppearance();
     Q_INVOKABLE void openTaskManager();
     Q_INVOKABLE void toggleVolumeMute();
     Q_INVOKABLE void increaseVolume();
@@ -204,6 +232,8 @@ signals:
     void reducedMotionChanged();
     void interfaceScaleChanged();
     void quickSettingsVisibleChanged();
+    void panelFlyoutChanged();
+    void panelTaskChanged();
     void launcherVisibleChanged();
     void settingsVisibleChanged();
     void softwareCenterVisibleChanged();
@@ -219,7 +249,6 @@ signals:
     void brightnessChanged();
     void activeWorkspaceChanged();
     void powerProfileChanged();
-    void runningAppsChanged();
     void clockChanged();
     void actionFailed(const QString &message);
 
@@ -235,7 +264,6 @@ private:
     void refreshConnectivity();
     void refreshAudio();
     void refreshBrightness();
-    void refreshRunningApps();
     bool setDbusProperty(const QString &service, const QString &path,
                          const QString &interface, const QString &property,
                          const QVariant &value);
@@ -257,6 +285,12 @@ private:
     bool m_reducedMotion = false;
     double m_interfaceScale = 1.25;
     bool m_quickSettingsVisible = false;
+    QString m_panelFlyout;
+    bool m_panelLauncherVisible = false;
+    bool m_panelTaskIcons = false;
+    QVariantMap m_panelAppearance{{"height", 50}, {"border", 1}, {"compactTray", false}, {"workspaceMenu", false}};
+    QStringList m_panelPins;
+    QVariantMap m_panelTask;
     bool m_launcherVisible = false;
     bool m_settingsVisible = false;
     bool m_softwareCenterVisible = false;
@@ -277,6 +311,8 @@ private:
     int m_activeWorkspace = 1;
     bool m_powerProfilesAvailable = false;
     bool m_powerActionsAvailable = false;
+    bool m_suspendAvailable = false;
+    bool m_hibernateAvailable = false;
     bool m_lockAvailable = false;
     QString m_powerProfile = QStringLiteral("balanced");
     QStringList m_pinnedApps;
@@ -284,6 +320,4 @@ private:
     QTimer *m_clockTimer = nullptr;
     QTimer *m_volumeOsdTimer = nullptr;
     QTimer *m_connectivityTimer = nullptr;
-    QTimer *m_windowTimer = nullptr;
-    QProcess *m_windowQuery = nullptr;
 };

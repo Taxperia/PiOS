@@ -112,7 +112,7 @@ cp "$project_dir/data/fidan-mimeapps.list" "$config_home/fidan-mimeapps.list"
 mkdir -p "$config_home/qt6ct" "$config_home/qterminal.org" "$config_home/pcmanfm-qt/default"
 sed "s|/usr/share/fidan/themes|$project_dir/data/themes|g" \
     "$project_dir/data/qt6ct/qt6ct.conf" > "$config_home/qt6ct/qt6ct.conf"
-if ! grep -q '^ConfigVersion=4$' "$config_home/qterminal.org/qterminal.ini" 2>/dev/null; then
+if [ ! -e "$config_home/qterminal.org/qterminal.ini" ]; then
     cp "$project_dir/data/qterminal/qterminal.ini" "$config_home/qterminal.org/qterminal.ini"
 fi
 if ! grep -q '^ConfigVersion=4$' "$config_home/pcmanfm-qt/default/settings.conf" 2>/dev/null; then
@@ -156,7 +156,7 @@ export XDG_CONFIG_HOME="$config_home"
 python3 "$project_dir/scripts/fidan-input" configure
 export XDG_SESSION_DESKTOP=fidan
 export XDG_SESSION_TYPE=wayland
-export XDG_DATA_DIRS="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_DATA_DIRS="$project_dir/data:${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export FIDAN_NESTED_SESSION=1
 export QT_WAYLAND_SHELL_INTEGRATION=xdg-shell
 export QT_QPA_PLATFORM=wayland

@@ -20,7 +20,8 @@ Item {
     property var navigationHistory: []
     readonly property string baseCategory: selectedCategory.split("/")[0]
     readonly property var pageTitles: ({"System/date":qsTr("Tarih ve saat"),"System/region":qsTr("Dil ve bölge"),"System/users":qsTr("Kullanıcılar"),"System/backup":qsTr("Yedekleme"),"System/advanced":qsTr("Gelişmiş ayarlar"),"System/storageTools":qsTr("Depolama araçları"),"System/licenses":qsTr("Lisanslar"),"Network/Wi-Fi":"Wi-Fi","Network/Ethernet":"Ethernet","Network/VPN":"VPN","Network/Advanced":qsTr("Gelişmiş ağ ayarları"),"Applications/Installed":qsTr("Yüklü uygulamalar"),"Applications/Defaults":qsTr("Varsayılan uygulamalar"),"Privacy/Encryption":qsTr("Cihaz şifrelemesi"),"Privacy/Permissions":qsTr("Uygulama izinleri"),"Privacy/Data":qsTr("Konum, hesap ve veriler"),"Privacy/Credentials":qsTr("Parolalar ve geçiş anahtarları")})
-    function titleFor(page) { if(page.startsWith("Applications/Detail/")) return qsTr("Uygulama ayrıntıları"); const entry=categories.find(function(item){return item.id===page}); return pageTitles[page] || (entry ? entry.name : page) }
+    function titleFor(page) { if(page.startsWith("Applications/Detail/")) return qsTr("Uygulama ayrıntıları"); if(page === "Personalization/Taskbar") return qsTr("Görev çubuğu"); const entry=categories.find(function(item){return item.id===page}); return pageTitles[page] || (entry ? entry.name : page) }
+    readonly property var categoryColors: ["#456CE0", "#674BD2", "#207CBB", "#435BDC", "#CD5274", "#B96924", "#5C62BB", "#227A8B", "#AD4FAB", "#D15555", "#566BC3", "#657299"]
     function navigate(page) { if(page===selectedCategory) return; navigationHistory=navigationHistory.concat([selectedCategory]); selectedCategory=page }
     function goBack() { if(navigationHistory.length) { const history=navigationHistory.slice(); selectedCategory=history.pop(); navigationHistory=history } else if(selectedCategory.includes("/")) selectedCategory=baseCategory }
     Shortcut { sequence:"Alt+Left"; onActivated:root.goBack() }
@@ -37,10 +38,15 @@ Item {
                 model:root.categories.filter(function(page){return page.name.toLowerCase().includes(search.text.toLowerCase()) || page.id.toLowerCase().includes(search.text.toLowerCase())})
                 ScrollBar.vertical:ScrollBar {}
                 delegate:Rectangle {
-                    required property var modelData; width:ListView.view.width; height:35; radius:7
+                    id: category; required property var modelData; required property int index; width:ListView.view.width; height:40; radius:9
+                    readonly property color tint: root.categoryColors[root.categories.findIndex(entry => entry.id === modelData.id)] || "#456CE0"
                     color:root.baseCategory===modelData.id?Qt.alpha(Controller.accentColor,0.3):(hover.containsMouse?(Controller.darkTheme?Controller.themeColor("#243C35", Controller.themeMode, Controller.darkTheme):Controller.themeColor("#D5E7DB", Controller.themeMode, Controller.darkTheme)):"transparent")
-                    Image { anchors.left:parent.left; anchors.leftMargin:11; anchors.verticalCenter:parent.verticalCenter; width:18; height:18; sourceSize:Qt.size(22,22); source:"image://theme/"+modelData.icon+(Controller.darkTheme?"?theme=dark":"?theme=light") }
-                    Text { anchors.fill:parent; anchors.leftMargin:39; anchors.rightMargin:6; verticalAlignment:Text.AlignVCenter; text:modelData.name; color:root.foreground; font.family:"Inter"; font.pixelSize:11; elide:Text.ElideRight }
+                    Rectangle {
+                        anchors.left: parent.left; anchors.leftMargin: 9; anchors.verticalCenter: parent.verticalCenter; width: 27; height: 27; radius: 8
+                        gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(category.tint, 1.18) } GradientStop { position: 1; color: Qt.darker(category.tint, 1.12) } }
+                        Image { anchors.centerIn: parent; width: 16; height: 16; sourceSize: Qt.size(26, 26); source: "image://theme/" + category.modelData.icon + "?color=FFFFFF" }
+                    }
+                    Text { anchors.fill:parent; anchors.leftMargin:46; anchors.rightMargin:6; verticalAlignment:Text.AlignVCenter; text:modelData.name; color:root.foreground; font.family:"Inter"; font.pixelSize:11; elide:Text.ElideRight }
                     MouseArea { id:hover; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor; onClicked:root.navigate(modelData.id) }
                 }
             }
@@ -62,13 +68,13 @@ Item {
                 SettingsControls.Caption { visible:root.feedback.length>0; text:root.feedback; color:Controller.darkTheme?Controller.themeColor("#FFB3A3", Controller.themeMode, Controller.darkTheme):Controller.themeColor("#A43138", Controller.themeMode, Controller.darkTheme) }
                 Loader {
                     id:pageLoader; objectName:"settingsPageLoader"; Layout.fillWidth:true; Layout.preferredHeight:item?item.implicitHeight:0
-                    sourceComponent:root.baseCategory==="Display"?display:root.baseCategory==="Personalization"?personalization:root.selectedCategory==="Network/Wi-Fi"?network:root.baseCategory==="Network"?networkSettings:["System","Storage","About"].includes(root.baseCategory)?system:["Sound","Power","Keyboard & Mouse"].includes(root.baseCategory)?devices:root.baseCategory==="Applications"?applications:root.baseCategory==="Privacy"?privacy:other
+                    sourceComponent:root.baseCategory==="Display"?display:root.baseCategory==="Personalization"?personalization:root.selectedCategory==="Network/Wi-Fi"?network:root.baseCategory==="Network"?networkSettings:["System","Storage","About"].includes(root.baseCategory)?system:["Sound","Bluetooth","Power","Keyboard & Mouse"].includes(root.baseCategory)?devices:root.baseCategory==="Applications"?applications:root.baseCategory==="Privacy"?privacy:other
                 }
             }
         }
     }
     Component { id:display; DisplayPage { onChooseWallpaper:{ wallpaperPicker.lockScreen=false; wallpaperPicker.open() } } }
-    Component { id:personalization; PersonalizationPage { onChooseWallpaper: function(lockScreen){ wallpaperPicker.lockScreen=lockScreen; wallpaperPicker.open() } } }
+    Component { id:personalization; PersonalizationPage { taskbarPage: root.selectedCategory === "Personalization/Taskbar"; onNavigate: page => root.navigate(page); onChooseWallpaper: function(lockScreen){ wallpaperPicker.lockScreen=lockScreen; wallpaperPicker.open() } } }
     Component { id:network; NetworkPage {} }
     Component { id:networkSettings; NetworkSettings { page:root.selectedCategory; onNavigate:page=>root.navigate(page) } }
     Component { id:devices; DeviceSettings { page:root.selectedCategory } }

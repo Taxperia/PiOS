@@ -45,6 +45,7 @@ Window {
 
         DesktopBackground { anchors.fill: parent }
         DesktopIcons {
+            id: previewIcons
             anchors.left: parent.left
             anchors.leftMargin: 84
             anchors.top: parent.top
@@ -53,6 +54,14 @@ Window {
             anchors.right: parent.right
             anchors.rightMargin: 22
             z: 2
+            onFileMenuRequested: (x, y, paths) => {
+                const point = previewIcons.mapToItem(stage, x, y)
+                desktopContextMenu.selectedPaths = paths
+                desktopContextMenu.x = Math.max(8, Math.min(point.x, stage.width - desktopContextMenu.width - 8))
+                desktopContextMenu.y = Math.max(8, Math.min(point.y, stage.height - desktopContextMenu.height - 8))
+                root.contextMenuVisible = true
+                desktopContextMenu.forceActiveFocus()
+            }
         }
         MouseArea {
             id: desktopPointerArea
@@ -62,6 +71,7 @@ Window {
             onPressed: mouse => {
                 if (mouse.button !== Qt.RightButton)
                     return
+                desktopContextMenu.selectedPaths = []
                 desktopContextMenu.x = Math.max(8, Math.min(mouse.x, stage.width - desktopContextMenu.width - 8))
                 desktopContextMenu.y = Math.max(Theme.panelHeight + 8, Math.min(mouse.y, stage.height - desktopContextMenu.height - 8))
                 root.contextMenuVisible = true
@@ -160,12 +170,19 @@ Window {
         StatusCard { anchors.top: parent.top; anchors.topMargin: 76; anchors.right: parent.right; anchors.rightMargin: 16; visible: Controller.statusCardVisible; z: 15 }
         QuickSettings {
             maximumHeight: stage.height - 94
-            anchors.top: parent.top
-            anchors.topMargin: 76
+            y: Controller.panelPosition === "bottom" ? stage.height - Theme.panelHeight - height - 8 : Theme.panelHeight + 8
             anchors.right: parent.right
             anchors.rightMargin: 16
             visible: Controller.quickSettingsVisible
             z: 15
+        }
+        PanelFlyout {
+            kind: root.visible ? Controller.panelFlyout : ""
+            anchors.right: parent.right; anchors.rightMargin: 16
+            y: Controller.panelPosition === "bottom" ? stage.height - Theme.panelHeight - height - 8 : Theme.panelHeight + 8
+            visible: kind.length > 0
+            z: 15
+            Shortcut { sequence: "Escape"; enabled: root.visible && Controller.panelFlyout.length > 0; onActivated: Controller.closePanelFlyout() }
         }
         AppLauncher {
             anchors.centerIn: parent; visible: Controller.launcherVisible; z: 20
@@ -187,7 +204,7 @@ Window {
             y: 150
             visible: root.contextMenuVisible
             z: 30
-            onDismissed: root.contextMenuVisible = false
+            onDismissed: { root.contextMenuVisible = false; previewIcons.forceActiveFocus() }
             onSettingsPageRequested: page => {
                 settingsWindow.selectedCategory = page
                 Controller.openSettings()
@@ -200,8 +217,7 @@ Window {
             visible: Controller.notificationsEnabled && Notifications.visible && !Notifications.historyVisible
         }
         NotificationCenter {
-            anchors.top: parent.top
-            anchors.topMargin: 58
+            y: Controller.panelPosition === "bottom" ? stage.height - Theme.panelHeight - height - 8 : Theme.panelHeight + 8
             anchors.right: parent.right
             anchors.rightMargin: 16
             visible: Notifications.historyVisible

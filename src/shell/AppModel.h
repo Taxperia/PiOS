@@ -3,6 +3,7 @@
 
 #include <QAbstractListModel>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QUrl>
 
 class AppModel final : public QAbstractListModel
@@ -45,6 +46,7 @@ public:
     Q_INVOKABLE bool addToDesktop(int row);
     Q_INVOKABLE void refresh();
     Q_INVOKABLE bool launchDesktopId(const QString &desktopId);
+    Q_INVOKABLE QVariantMap applicationInfo(const QString &appId) const;
     Q_INVOKABLE bool togglePinned(const QString &desktopId);
     Q_INVOKABLE bool openRecentFile(int row);
 
@@ -52,6 +54,8 @@ signals:
     void filterChanged();
     void categoryChanged();
     void launcherDataChanged();
+    void launchFailed(const QString &message);
+    void systemActionRequested(const QString &action);
 
 private:
     struct Entry {
@@ -62,6 +66,7 @@ private:
         QString exec;
         QString sourcePath;
         QStringList categories;
+        QString startupClass;
     };
 
     void rebuildVisibleEntries();

@@ -20,7 +20,7 @@ Control {
     palette.highlight: Controller.darkTheme ? Controller.themeColor("#A8B8FF", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#5268BD", Controller.themeMode, Controller.darkTheme)
     readonly property var titles: [qsTr("Welcome to PiOS"), qsTr("Language and region"), qsTr("Make it yours"), qsTr("Privacy and access"), qsTr("Stay up to date"), qsTr("Your desktop is ready")]
     readonly property int step: Controller.welcomeStep
-    readonly property var accents: ["#63de8a", "#2589ff", "#ac55ef", "#ed449a", "#ff9546", "#ffd35d", "#ff575e", "#24c5cc"]
+    readonly property var accents: ["#8c90e8", "#2589ff", "#ac55ef", "#ed449a", "#ff9546", "#ffd35d", "#ff575e", "#24c5cc"]
     property string saveError: ""
     function openSettings(page) { Controller.dismissWelcome(); Controller.openSettingsPage(page) }
     Rectangle {

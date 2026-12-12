@@ -56,7 +56,7 @@ DesktopServices::DesktopServices(bool mockMode, QObject *parent, const QString &
                           QVariantMap{{"id", 2}, {"name", "VLC"}, {"volume", 45}, {"muted", false}}};
         m_microphoneAvailable = true;
         m_mediaService = "org.mpris.MediaPlayer2.preview";
-        m_mediaPlayers = {QVariantMap{{"id", m_mediaService}, {"name", tr("Preview player")}}};
+        m_mediaPlayers = {QVariantMap{{"id", m_mediaService}, {"name", tr("Preview player")}, {"playing", true}}};
         m_media = {{"title", tr("Mountain morning")}, {"artist", tr("Preview audio")},
                    {"player", tr("Preview player")}, {"playing", false}, {"art", ""},
                    {"canPlay", true}, {"canPause", true}, {"canNext", true}, {"canPrevious", true}};
@@ -277,10 +277,12 @@ void DesktopServices::refreshMedia()
                 m_mediaPlayers.clear();
                 QString playing;
                 for (auto it = players->values.cbegin(); it != players->values.cend(); ++it) {
-                    m_mediaPlayers.append(QVariantMap{{"id", it.key()}, {"name", it.key().mid(23)}});
-                    if (it.value().value("PlaybackStatus").toString() == "Playing" && playing.isEmpty()) playing = it.key();
+                    const bool isPlaying = it.value().value("PlaybackStatus").toString() == "Playing";
+                    m_mediaPlayers.append(QVariantMap{{"id", it.key()}, {"name", it.key().mid(23)}, {"playing", isPlaying}});
+                    if (isPlaying && playing.isEmpty()) playing = it.key();
                 }
-                if (!m_playerPinned || !players->values.contains(m_mediaService)) {
+                if (!m_playerPinned || !players->values.contains(m_mediaService)
+                    || (!playing.isEmpty() && players->values.value(m_mediaService).value("PlaybackStatus").toString() != "Playing")) {
                     if (!playing.isEmpty()) m_mediaService = playing;
                     else if (!players->values.contains(m_mediaService)) m_mediaService = players->values.isEmpty() ? QString() : players->values.firstKey();
                 }

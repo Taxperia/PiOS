@@ -28,6 +28,10 @@ public:
     Q_INVOKABLE void setAudioMute(const QString &kind,const QString &name,bool muted);
     Q_INVOKABLE void setAudioPort(const QString &kind,const QString &name,const QString &port);
     Q_INVOKABLE void setApplicationVolume(int id,int value);
+    Q_INVOKABLE void setApplicationMute(int id, bool muted);
+    Q_INVOKABLE void moveApplicationAudio(int id, const QString &output);
+    Q_INVOKABLE void scanBluetooth();
+    Q_INVOKABLE void manageBluetoothDevice(const QString &address, const QString &operation);
     Q_INVOKABLE void activateConnection(const QString &uuid,bool active);
     Q_INVOKABLE void setInput(const QString &key,const QVariant &value);
     Q_INVOKABLE void setFlatpakPermission(const QString &app,const QString &permission,bool allowed);

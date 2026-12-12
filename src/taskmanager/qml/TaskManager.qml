@@ -13,12 +13,14 @@ ApplicationWindow {
     flags: Qt.Window | Qt.FramelessWindowHint
     font.family: "Inter"
     readonly property bool maximized: visibility === Window.Maximized
-    readonly property color bg: UiStyle.dark ? "#151515" : "#F4F4F4"
-    readonly property color panel: UiStyle.dark ? "#1E1E1E" : "#ffffff"
-    readonly property color line: UiStyle.dark ? "#2b3a34" : "#dce5df"
-    readonly property color ink: UiStyle.dark ? "#F1F1F1" : "#232323"
-    readonly property color muted: UiStyle.dark ? "#95aaa0" : "#65796d"
-    readonly property color accent: UiStyle.color("#63DE8A", UiStyle.dark, UiStyle.mode)
+    readonly property color bg: appearance("#0B1818", "#EFF5F1")
+    readonly property color titleSurface: appearance("#101A17", "#E5EEE8")
+    readonly property color sidebarSurface: appearance("#111E1C", "#E4EEE8")
+    readonly property color panel: appearance("#C10F2423", "#ECF7FCF9")
+    readonly property color line: appearance("#3B5650", "#BDCEC4")
+    readonly property color ink: appearance("#F2F7F4", "#18261F")
+    readonly property color muted: appearance("#9FB6B3", "#586B60")
+    readonly property color accent: UiStyle.accent
     readonly property color blue: UiStyle.dark ? "#79b7ff" : "#246cc0"
     property string page: InitialTaskPage
     property bool paused: false
@@ -27,6 +29,14 @@ ApplicationWindow {
     property var cpuHistory: [processBackend.totalCpu]
     property var memoryHistory: [processBackend.totalMemory]
     readonly property real nameWidth: Math.max(160, table.width - 390)
+    palette.window: root.bg
+    palette.base: root.panel
+    palette.text: root.ink
+    palette.windowText: root.ink
+    palette.buttonText: root.ink
+    palette.highlight: root.accent
+
+    function appearance(darkColor, lightColor) { return UiStyle.color(UiStyle.dark ? darkColor : lightColor, UiStyle.dark, UiStyle.mode) }
 
     function bytes(value) { return value >= 1073741824 ? (value / 1073741824).toFixed(1) + " GiB" : (value / 1048576).toFixed(1) + " MiB" }
     function duration(seconds) { return Math.floor(seconds / 86400) + " gün " + Math.floor(seconds % 86400 / 3600) + " sa " + Math.floor(seconds % 3600 / 60) + " dk" }
@@ -67,11 +77,11 @@ ApplicationWindow {
         hoverEnabled: true
         background: Rectangle {
             radius: 7
-            color: !action.enabled ? root.line : action.danger ? (UiStyle.dark ? "#4a292c" : "#ffe8e9") : action.primary ? root.accent : action.hovered ? (UiStyle.dark ? "#353535" : "#E9E9E9") : root.panel
+            color: !action.enabled ? root.line : action.danger ? (UiStyle.dark ? "#4a292c" : "#ffe8e9") : action.primary ? Qt.alpha(root.accent, action.hovered ? .4 : .22) : action.hovered ? root.appearance("#334E49", "#D2E5D9") : root.sidebarSurface
             border.color: action.danger ? (UiStyle.dark ? "#744148" : "#efb7bd") : action.primary ? root.accent : root.line
         }
         contentItem: Text {
-            text: action.text; color: !action.enabled ? root.muted : action.danger ? (UiStyle.dark ? "#ffafb7" : "#ab3040") : action.primary ? (UiStyle.dark ? "#FFFFFF" : "white") : root.ink
+            text: action.text; color: !action.enabled ? root.muted : action.danger ? (UiStyle.dark ? "#ffafb7" : "#ab3040") : root.ink
             font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Medium
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
         }
@@ -81,9 +91,9 @@ ApplicationWindow {
         property string symbol
         property bool destructive: false
         signal invoked()
-        width: 44; height: 42
+        width: 46; height: 42
         color: mouse.containsMouse ? (destructive ? "#bd3e4b" : root.line) : "transparent"
-        Label { anchors.centerIn: parent; text: control.symbol; font.pixelSize: 17; color: control.destructive && mouse.containsMouse ? "white" : root.ink }
+        Label { anchors.centerIn: parent; text: control.symbol; font.pixelSize: 14; color: control.destructive && mouse.containsMouse ? "white" : root.ink }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: control.invoked() }
     }
     component Metric: Rectangle {
@@ -162,9 +172,10 @@ ApplicationWindow {
     }
 
     background: Rectangle { color: root.bg; radius: root.maximized ? 0 : 12; border.color: root.line }
-    Item {
+    Rectangle {
         id: titleBar; width: parent.width; height: 42
-        MouseArea { anchors.fill: parent; anchors.rightMargin: 132; onPressed: root.startSystemMove(); onDoubleClicked: root.toggleMaximized() }
+        color: root.titleSurface
+        MouseArea { anchors.fill: parent; anchors.rightMargin: 138; onPressed: root.startSystemMove(); onDoubleClicked: root.toggleMaximized() }
         Icon { x: 16; anchors.verticalCenter: parent.verticalCenter; width: 19; height: 19; name: "utilities-system-monitor" }
         Label { x: 45; anchors.verticalCenter: parent.verticalCenter; text: "Görev Yöneticisi"; font.pixelSize: 11; font.weight: Font.Medium }
         Row {
@@ -176,21 +187,21 @@ ApplicationWindow {
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: root.line }
     }
     Rectangle {
-        id: sidebar; width: 170; anchors.top: titleBar.bottom; anchors.bottom: parent.bottom; color: root.panel
+        id: sidebar; width: Math.min(200, root.width * .27); anchors.top: titleBar.bottom; anchors.bottom: parent.bottom; color: root.sidebarSurface
         Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: root.line }
         Column {
-            x: 12; y: 22; width: parent.width - 24; spacing: 7
+            id: navigation
+            x: 10; y: 16; width: parent.width - 20; spacing: 3
             Label { x: 10; text: "SİSTEMİ İZLE"; color: root.muted; font.pixelSize: 9; font.letterSpacing: 1.2; height: 26 }
             Repeater {
                 model: [{key:"processes",label:"İşlemler",icon:"view-list-details-symbolic"}, {key:"performance",label:"Performans",icon:"utilities-system-monitor-symbolic"}]
                 Rectangle {
                     id: nav; required property var modelData
                     objectName: "nav-" + modelData.key
-                    width: 146; height: 42; radius: 8
-                    color: root.page === modelData.key ? Qt.rgba(root.accent.r,root.accent.g,root.accent.b,.14) : navMouse.containsMouse ? root.line : "transparent"
-                    Rectangle { x: 0; y: 12; width: 3; height: 18; radius: 2; color: root.accent; visible: root.page === nav.modelData.key }
-                    Icon { x: 13; y: 12; width: 18; height: 18; name: nav.modelData.icon }
-                    Label { x: 42; anchors.verticalCenter: parent.verticalCenter; text: nav.modelData.label; font.weight: root.page === nav.modelData.key ? Font.DemiBold : Font.Normal }
+                    width: navigation.width; height: 35; radius: 7
+                    color: root.page === modelData.key ? Qt.alpha(root.accent, .3) : navMouse.containsMouse ? root.appearance("#243C35", "#D5E7DB") : "transparent"
+                    Icon { x: 11; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: nav.modelData.icon }
+                    Label { x: 39; anchors.verticalCenter: parent.verticalCenter; text: nav.modelData.label; font.pixelSize: 11 }
                     MouseArea { id: navMouse; anchors.fill: parent; hoverEnabled: true; onClicked: root.page = nav.modelData.key }
                 }
             }
@@ -228,6 +239,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 TextField {
                     id: search; objectName: "process-search"
+                    Component.onCompleted: text = processBackend.filter
                     Layout.fillWidth: true; Layout.preferredHeight: 36
                     color: root.ink; placeholderTextColor: root.muted; placeholderText: "İşlem adı, kullanıcı veya PID ara…"; selectByMouse: true
                     font.pixelSize: 11; leftPadding: 13

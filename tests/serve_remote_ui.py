@@ -28,11 +28,15 @@ export default class RFB extends EventTarget {
             if(Number(screen.dataset.failConnections||0)>0){screen.dataset.failConnections=String(Number(screen.dataset.failConnections)-1);this.disconnect();}
             else this.dispatchEvent(new Event('connect'));
         },100);
+        surface.tabIndex=0; this.surface=surface;
         this.drop=()=>this.disconnect();screen.addEventListener('test-disconnect',this.drop);
     }
     disconnect(){clearTimeout(this.timer);this.screen.removeEventListener('test-disconnect',this.drop);this.dispatchEvent(new Event('disconnect'));}
-    focus(){}
+    focus(){this.surface.focus();}
     clipboardPasteFrom(value){this.screen.dataset.clipboard=value;}
+    sendKey(keysym,code,down){
+        if(code==='KeyV'&&down===undefined)this.screen.dataset.pasted=this.screen.dataset.clipboard||'';
+    }
 }
 """
 
@@ -105,7 +109,7 @@ class Handler(BaseHTTPRequestHandler):
                 content=content.replace('<head>','<head>'+timers)
             return self.reply(content, kind=kind)
         if path == '/wallpaper.png':
-            data=(ROOT/'artwork/wallpapers/fidan-mountain-dawn.png').read_bytes()
+            data=(ROOT/'artwork/wallpapers/fidan-mountain-dawn-clean.png').read_bytes()
             self.send_response(200);self.send_header('Content-Type','image/png');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
         self.reply({'error': 'Not found'}, 404)
 

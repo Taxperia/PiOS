@@ -28,8 +28,8 @@ def local_path(value):
 wallpaper = local_path(preferences.get('appearance', 'lockWallpaper', fallback=''))
 if wallpaper is None: wallpaper = local_path(preferences.get('appearance', 'wallpaper', fallback=''))
 if wallpaper is None:
-    wallpaper = Path('/usr/share/backgrounds/fidan/fidan-mountain-dawn-4k.png')
-    if not wallpaper.is_file(): wallpaper = project/'artwork/wallpapers/fidan-mountain-dawn-4k.png'
+    wallpaper = Path('/usr/share/backgrounds/fidan/fidan-mountain-dawn-clean.png')
+    if not wallpaper.is_file(): wallpaper = project/'artwork/wallpapers/fidan-mountain-dawn-clean.png'
 runtime = Path(os.environ.get('XDG_RUNTIME_DIR', f'/tmp/fidan-runtime-{os.getuid()}'))
 runtime.mkdir(mode=0o700, parents=True, exist_ok=True)
 # Never follow a pre-created /tmp runtime symlink or write a predictable CSS
@@ -42,8 +42,8 @@ try:
 finally:
     os.close(descriptor)
 css = base.read_text()
-css += '\nwindow { background-image: linear-gradient(rgba(5,12,9,.3), rgba(5,12,9,.58)), url('+json.dumps(wallpaper.resolve().as_uri())+'); }\n'
-accent = preferences.get('appearance', 'accentColor', fallback='#63de8a')
+css += '\nwindow { background-image: linear-gradient(rgba(9,9,9,.3), rgba(9,9,9,.58)), url('+json.dumps(wallpaper.resolve().as_uri())+'); }\n'
+accent = preferences.get('appearance', 'accentColor', fallback='#3d8bfd')
 import re
 if re.fullmatch(r'#[0-9a-fA-F]{6}', accent): css += '#unlock-button { background: '+accent+'; }\n'
 private = Path(tempfile.mkdtemp(prefix='fidan-lock-', dir=runtime))

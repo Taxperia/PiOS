@@ -5,6 +5,13 @@ import Fidan.Shell
 Window {
     id: window
     property bool contextMenuVisible: false
+    function openContextMenu(x, y, paths) {
+        desktopContextMenu.selectedPaths = paths
+        desktopContextMenu.x = Math.max(8, Math.min(x, window.width - desktopContextMenu.width - 8))
+        desktopContextMenu.y = Math.max(8, Math.min(y, window.height - desktopContextMenu.height - 8))
+        contextMenuVisible = true
+        desktopContextMenu.forceActiveFocus()
+    }
     color: "transparent"
     flags: Qt.FramelessWindowHint
     Component.onCompleted: {
@@ -17,12 +24,16 @@ Window {
         anchors.left: parent.left
         anchors.leftMargin: Controller.dockPosition === "left" ? 92 * Controller.interfaceScale : 22
         anchors.top: parent.top
-        anchors.topMargin: Theme.panelHeight * Controller.interfaceScale + 18
+        anchors.topMargin: (Controller.panelPosition === "top" ? Theme.panelHeight * Controller.interfaceScale : 0) + 18
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Controller.dockPosition === "bottom" ? 90 * Controller.interfaceScale : 10
+        anchors.bottomMargin: (Controller.dockPosition === "bottom" ? 90 * Controller.interfaceScale : 10) + (Controller.panelPosition === "bottom" ? Theme.panelHeight * Controller.interfaceScale : 0)
         anchors.right: parent.right
         anchors.rightMargin: Controller.dockPosition === "right" ? 92 * Controller.interfaceScale : 22
         z: 2
+        onFileMenuRequested: (x, y, paths) => {
+            const point = desktopIcons.mapToItem(window.contentItem, x, y)
+            window.openContextMenu(point.x, point.y, paths)
+        }
     }
     MouseArea {
         anchors.fill: parent
@@ -34,10 +45,7 @@ Window {
                 mouse.accepted = false
                 return
             }
-            desktopContextMenu.x = Math.max(8, Math.min(mouse.x, window.width - desktopContextMenu.width - 8))
-            desktopContextMenu.y = Math.max(Theme.panelHeight + 8, Math.min(mouse.y, window.height - desktopContextMenu.height - 8))
-            window.contextMenuVisible = true
-            desktopContextMenu.forceActiveFocus()
+            window.openContextMenu(mouse.x, mouse.y, [])
             mouse.accepted = true
         }
     }
@@ -55,7 +63,7 @@ Window {
         id: desktopContextMenu
         visible: window.contextMenuVisible
         z: 9
-        onDismissed: window.contextMenuVisible = false
+        onDismissed: { window.contextMenuVisible = false; desktopIcons.forceActiveFocus() }
         onSettingsPageRequested: page => Controller.openSettingsPage(page)
     }
     StatusCard {

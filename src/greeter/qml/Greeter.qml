@@ -10,7 +10,7 @@ ApplicationWindow {
     title: qsTr("Project Fidan Login")
     property bool signInVisible: false
     property date currentTime: new Date()
-    property url wallpaperSource: "file:///usr/share/backgrounds/fidan/fidan-mountain-dawn-4k.png"
+    property url wallpaperSource: "file:///usr/share/backgrounds/fidan/fidan-mountain-dawn-clean.png"
     Timer { interval: 1000; running: true; repeat: true; onTriggered: root.currentTime = new Date() }
     Shortcut { sequence: "Return"; enabled: !root.signInVisible; onActivated: { root.signInVisible = true; username.forceActiveFocus() } }
 

@@ -9,6 +9,7 @@
 #include <QDBusInterface>
 #include <QDBusMessage>
 #include <QDBusObjectPath>
+#include <QDBusPendingCallWatcher>
 #include <QDBusReply>
 #include <QDBusVariant>
 #include <QDir>
@@ -129,8 +130,6 @@ ShellController::ShellController(bool previewMode, bool mockMode, QObject *paren
     , m_clockTimer(new QTimer(this))
     , m_volumeOsdTimer(new QTimer(this))
     , m_connectivityTimer(new QTimer(this))
-    , m_windowTimer(new QTimer(this))
-    , m_windowQuery(new QProcess(this))
 {
     QSettings settings(settingsPath(), QSettings::IniFormat);
     m_powerProfilesAvailable = !QStandardPaths::findExecutable(QStringLiteral("powerprofilesctl")).isEmpty();
@@ -142,6 +141,7 @@ ShellController::ShellController(bool previewMode, bool mockMode, QObject *paren
     m_bluetoothAvailable = m_mockMode;
     m_audioAvailable = m_mockMode;
     m_powerActionsAvailable = m_mockMode;
+    m_suspendAvailable = m_mockMode;
     if (!m_mockMode) {
         QDBusInterface login(QStringLiteral("org.freedesktop.login1"),
                              QStringLiteral("/org/freedesktop/login1"),
@@ -156,6 +156,9 @@ ShellController::ShellController(bool previewMode, bool mockMode, QObject *paren
                         || reply.value() == QStringLiteral("challenge"));
             };
             m_powerActionsAvailable = allowed(canReboot) && allowed(canPowerOff);
+            m_suspendAvailable = allowed(login.call(QStringLiteral("CanSuspend")));
+            const QDBusReply<QString> canHibernate = login.call(QStringLiteral("CanHibernate"));
+            m_hibernateAvailable = canHibernate.isValid() && canHibernate.value() == QStringLiteral("yes");
         }
     }
     m_darkTheme = settings.value(QStringLiteral("appearance/darkTheme"), true).toBool();
@@ -197,31 +200,10 @@ ShellController::ShellController(bool previewMode, bool mockMode, QObject *paren
     refreshAudio();
     refreshBrightness();
 
-    connect(m_windowQuery, &QProcess::finished, this,
-            [this](int exitCode, QProcess::ExitStatus exitStatus) {
-        if (exitCode != 0 || exitStatus != QProcess::NormalExit) {
-            return;
-        }
-        QStringList apps;
-        const QString output = QString::fromUtf8(m_windowQuery->readAllStandardOutput());
-        for (const QString &line : output.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
-            const QString appId = line.section(QLatin1Char(':'), 0, 0).trimmed();
-            if (!appId.isEmpty() && appId != QStringLiteral("fidan-shell")) {
-                apps.append(appId);
-            }
-        }
-        apps.removeDuplicates();
-        if (m_runningApps != apps) {
-            m_runningApps = apps;
-            emit runningAppsChanged();
-        }
-    });
-    m_windowTimer->setInterval(2500);
-    connect(m_windowTimer, &QTimer::timeout, this, &ShellController::refreshRunningApps);
-    connect(m_windowTimer, &QTimer::timeout, this, &ShellController::reloadPreferences);
-    m_windowTimer->start();
-    refreshRunningApps();
-
+    auto *preferencesTimer = new QTimer(this);
+    connect(preferencesTimer, &QTimer::timeout, this, &ShellController::reloadPreferences);
+    preferencesTimer->start(2500);
+    if (m_mockMode) m_runningApps = {QStringLiteral("qterminal"), QStringLiteral("chromium")};
 }
 
 void ShellController::setDarkTheme(bool darkTheme)
@@ -242,7 +224,7 @@ QColor ShellController::themeColor(const QString &value,const QString &mode,bool
 }
 void ShellController::setAccentColor(const QString &value) {
     const QColor color(value);
-    if (!color.isValid() || color.alpha() != 255) return;
+    if (!color.isValid() || color.alpha() != 255 || FidanAppearance::green(color)) return;
     QSettings settings(settingsPath(), QSettings::IniFormat);
     settings.setValue("appearance/accentColor", color.name()); settings.sync(); reloadPreferences();
 }
@@ -291,6 +273,7 @@ void ShellController::setQuickSettingsVisible(bool visible)
     }
     m_quickSettingsVisible = visible;
     if (visible) {
+        closePanelFlyout();
         setLauncherVisible(false);
         if (m_statusCardVisible) {
             m_statusCardVisible = false;
@@ -308,6 +291,7 @@ void ShellController::setLauncherVisible(bool visible)
     m_launcherVisible = visible;
     if (visible) {
         setQuickSettingsVisible(false);
+        closePanelFlyout();
         if (m_statusCardVisible) {
             m_statusCardVisible = false;
             emit statusCardVisibleChanged();
@@ -452,6 +436,81 @@ void ShellController::setPanelStyle(const QString &value)
     QSettings settings(settingsPath(), QSettings::IniFormat);
     settings.setValue("panel/style", value); settings.sync(); reloadPreferences();
 }
+void ShellController::setPanelLauncherVisible(bool visible)
+{
+    QSettings settings(settingsPath(), QSettings::IniFormat);
+    settings.setValue("panel/launcherVisible", visible);
+    settings.sync();
+    reloadPreferences();
+}
+
+void ShellController::setPanelTaskIcons(bool icons)
+{
+    QSettings settings(settingsPath(), QSettings::IniFormat);
+    settings.setValue("panel/taskIcons", icons);
+    settings.sync();
+    reloadPreferences();
+}
+
+void ShellController::setPanelOption(const QString &key, const QVariant &value)
+{
+    QVariant option;
+    if (key == "height") option = std::clamp(value.toInt(), 38, 66);
+    else if (key == "border") option = std::clamp(value.toInt(), 0, 2);
+    else if (key == "compactTray" || key == "workspaceMenu") option = value.toBool();
+    else return;
+    QSettings settings(settingsPath(), QSettings::IniFormat);
+    settings.setValue("panel/" + key, option);
+    settings.sync();
+    reloadPreferences();
+}
+
+void ShellController::togglePanelPin(const QString &desktopId)
+{
+    if (desktopId.isEmpty() || !desktopId.endsWith(".desktop")) return;
+    auto pins = m_panelPins;
+    if (pins.contains(desktopId)) pins.removeAll(desktopId);
+    else pins.append(desktopId);
+    QSettings settings(settingsPath(), QSettings::IniFormat);
+    settings.setValue("panel/pinnedApps", pins);
+    settings.sync();
+    reloadPreferences();
+}
+
+void ShellController::openTaskMenu(const QVariantMap &task)
+{
+    m_panelTask = task;
+    emit panelTaskChanged();
+    if (m_panelFlyout != "task") togglePanelFlyout("task");
+}
+
+void ShellController::inspectTask(const QString &process)
+{
+    if (m_mockMode) return;
+    if (!startDesktopProcess(QStringLiteral("fidan-task-manager"), {"--search", process}))
+        emit actionFailed(tr("Task Manager is unavailable."));
+}
+
+void ShellController::togglePanelFlyout(const QString &name)
+{
+    if (!QStringList{"wifi", "bluetooth", "clock", "task", "tray", "workspaces"}.contains(name)) return;
+    if (m_panelFlyout == name) {
+        closePanelFlyout();
+        return;
+    }
+    setQuickSettingsVisible(false);
+    setLauncherVisible(false);
+    m_panelFlyout = name;
+    emit panelFlyoutChanged();
+}
+
+void ShellController::closePanelFlyout()
+{
+    if (m_panelFlyout.isEmpty()) return;
+    m_panelFlyout.clear();
+    emit panelFlyoutChanged();
+}
+
 bool ShellController::finishWelcome()
 {
     QSettings settings(settingsPath(), QSettings::IniFormat);
@@ -480,6 +539,12 @@ void ShellController::openFileManager()
         && !startDesktopProcess(QStringLiteral("pcmanfm-qt"))) {
         emit actionFailed(tr("File Manager is unavailable."));
     }
+}
+
+void ShellController::openTrash()
+{
+    if (!startDesktopProcess(QStringLiteral("fidan-files"), {QStringLiteral("--trash")}))
+        emit actionFailed(tr("Could not open the Trash."));
 }
 
 void ShellController::openSettings()
@@ -543,17 +608,18 @@ void ShellController::closeSoftwareCenter()
     }
 }
 
-void ShellController::openTerminal()
+void ShellController::updateTerminalAppearance()
 {
     // Keep QTerminal's look in step with the desktop theme. Older PiOS
     // profiles also get the current font and layout defaults once.
     // QSettings maps top-level keys to QTerminal's [General] section; a
     // "General/" prefix would write a separate "[%General]" group instead.
     if (!m_mockMode) {
-        QSettings terminal(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
-                               + QStringLiteral("/qterminal.org/qterminal.ini"),
-                           QSettings::IniFormat);
-        if (terminal.value(QStringLiteral("Fidan/ConfigVersion")).toInt() < 4) {
+        const QString directory = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
+            + QStringLiteral("/qterminal.org");
+        QSettings terminal(directory + QStringLiteral("/qterminal.ini"), QSettings::IniFormat);
+        const int version = terminal.value(QStringLiteral("Fidan/ConfigVersion")).toInt();
+        if (version < 4) {
             terminal.remove(QStringLiteral("General"));
             terminal.setValue(QStringLiteral("fontFamily"), QStringLiteral("DejaVu Sans Mono"));
             terminal.setValue(QStringLiteral("fontSize"), 11);
@@ -561,12 +627,28 @@ void ShellController::openTerminal()
             terminal.setValue(QStringLiteral("MenuVisible"), false);
             terminal.setValue(QStringLiteral("TerminalMargin"), 10);
             terminal.setValue(QStringLiteral("TerminalTransparency"), 0);
-            terminal.setValue(QStringLiteral("Fidan/ConfigVersion"), 4);
+        }
+        if (version < 5) {
+            terminal.setValue(QStringLiteral("AskOnExit"), false);
+            terminal.setValue(QStringLiteral("highlightCurrentTerminal"), false);
+            terminal.setValue(QStringLiteral("Fidan/ConfigVersion"), 5);
         }
         terminal.setValue(QStringLiteral("colorScheme"),
                           m_darkTheme ? QStringLiteral("PiOS-Dark") : QStringLiteral("PiOS-Light"));
         terminal.sync();
+        QFile::copy(QStringLiteral(":/fidan/terminal/scrollbar.qss"), directory + QStringLiteral("/style.qss"));
+        const QString schemes = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+            + QStringLiteral("/qterminal/color-schemes");
+        if (QFile::exists(QStringLiteral(":/fidan/terminal/PiOS-Dark.colorscheme")) && QDir().mkpath(schemes)) {
+            for (const auto &scheme : {QStringLiteral("PiOS-Dark.colorscheme"), QStringLiteral("PiOS-Light.colorscheme")})
+                QFile::copy(QStringLiteral(":/fidan/terminal/") + scheme, schemes + '/' + scheme);
+        }
     }
+}
+
+void ShellController::openTerminal()
+{
+    updateTerminalAppearance();
     if (!startDesktopProcess(QStringLiteral("qterminal"))) {
         emit actionFailed(tr("Terminal is unavailable."));
     }
@@ -751,6 +833,7 @@ void ShellController::activateWorkspace(int workspace)
 
 void ShellController::lockSession()
 {
+    closePanelFlyout();
     if (m_previewMode) {
         if (!m_lockScreenVisible) {
             m_lockScreenVisible = true;
@@ -767,12 +850,28 @@ void ShellController::lockSession()
 
 void ShellController::requestPowerAction(const QString &action)
 {
+    if (action == "lock") { lockSession(); return; }
     if (m_mockMode) {
         return;
     }
-    const QString method = action == QStringLiteral("restart")
-        ? QStringLiteral("Reboot")
-        : action == QStringLiteral("shutdown") ? QStringLiteral("PowerOff") : QString();
+    if (action == QStringLiteral("logout")) {
+        auto *session = new QProcess(this);
+        connect(session, &QProcess::finished, this, [this, session](int code, QProcess::ExitStatus status) {
+            if (code != 0 || status != QProcess::NormalExit)
+                emit actionFailed(tr("The current session could not be signed out."));
+            session->deleteLater();
+        });
+        connect(session, &QProcess::errorOccurred, this, [this, session](QProcess::ProcessError error) {
+            if (error == QProcess::FailedToStart) {
+                emit actionFailed(tr("The current session could not be signed out."));
+                session->deleteLater();
+            }
+        });
+        session->start(QStringLiteral("labwc"), {QStringLiteral("--exit")});
+        return;
+    }
+    const QHash<QString, QString> methods{{"restart", "Reboot"}, {"shutdown", "PowerOff"}, {"suspend", "Suspend"}, {"hibernate", "Hibernate"}};
+    const QString method = methods.value(action);
     if (method.isEmpty()) {
         emit actionFailed(tr("Unknown power action."));
         return;
@@ -782,10 +881,18 @@ void ShellController::requestPowerAction(const QString &action)
                          QStringLiteral("/org/freedesktop/login1"),
                          QStringLiteral("org.freedesktop.login1.Manager"),
                          QDBusConnection::systemBus());
-    const QDBusMessage reply = login.call(method, true);
-    if (reply.type() == QDBusMessage::ErrorMessage) {
-        emit actionFailed(reply.errorMessage());
+    if (action == "hibernate") {
+        const QDBusReply<QString> available = login.call(QStringLiteral("CanHibernate"));
+        if (!available.isValid() || available.value() != "yes") {
+            emit actionFailed(tr("Bu sistemde hazırda bekletme kullanılamıyor."));
+            return;
+        }
     }
+    auto *request = new QDBusPendingCallWatcher(login.asyncCall(method, false), this);
+    connect(request, &QDBusPendingCallWatcher::finished, this, [this, request] {
+        if (request->isError()) emit actionFailed(request->error().message());
+        request->deleteLater();
+    });
 }
 
 bool ShellController::launchPinned(const QString &desktopId)
@@ -821,23 +928,6 @@ bool ShellController::focusRunningApp(const QString &appId)
         {QStringLiteral("toplevel"), QStringLiteral("focus"), QStringLiteral("app_id:") + appId});
     if (!started) emit actionFailed(tr("The window could not be restored."));
     return started;
-}
-
-void ShellController::refreshRunningApps()
-{
-    if (m_mockMode) {
-        const QStringList mockApps = {QStringLiteral("qterminal"), QStringLiteral("chromium")};
-        if (m_runningApps != mockApps) {
-            m_runningApps = mockApps;
-            emit runningAppsChanged();
-        }
-        return;
-    }
-    if (m_windowQuery->state() == QProcess::NotRunning
-        && !QStandardPaths::findExecutable(QStringLiteral("wlrctl")).isEmpty()) {
-        m_windowQuery->start(QStringLiteral("wlrctl"),
-                             {QStringLiteral("toplevel"), QStringLiteral("list")});
-    }
 }
 
 void ShellController::cyclePowerProfile()
@@ -1057,14 +1147,27 @@ void ShellController::reloadPreferences()
     if (!QStringList{"top", "bottom"}.contains(panel)) panel = "top";
     QString style = settings.value("panel/style", "detailed").toString();
     if (!QStringList{"detailed", "compact"}.contains(style)) style = "detailed";
-    if (m_welcomeStep != welcome || m_dateFormat != date || m_sessionLanguage != language || m_panelPosition != panel || m_panelStyle != style) {
+    const bool launcher = settings.value("panel/launcherVisible", false).toBool();
+    const bool taskIcons = settings.value("panel/taskIcons", false).toBool();
+    const QStringList pins = settings.value("panel/pinnedApps").toStringList();
+    const QVariantMap panelAppearance{{"height", std::clamp(settings.value("panel/height", 50).toInt(), 38, 66)},
+        {"border", std::clamp(settings.value("panel/border", 1).toInt(), 0, 2)},
+        {"compactTray", settings.value("panel/compactTray", false).toBool()},
+        {"workspaceMenu", settings.value("panel/workspaceMenu", false).toBool()}};
+    if (m_welcomeStep != welcome || m_dateFormat != date || m_sessionLanguage != language || m_panelPosition != panel || m_panelStyle != style || m_panelLauncherVisible != launcher || m_panelTaskIcons != taskIcons || m_panelPins != pins || m_panelAppearance != panelAppearance) {
         m_welcomeStep = welcome; m_dateFormat = date; m_sessionLanguage = language; m_panelPosition = panel; m_panelStyle = style;
+        m_panelLauncherVisible = launcher;
+        m_panelTaskIcons = taskIcons;
+        m_panelPins = pins;
+        m_panelAppearance = panelAppearance;
         emit preferencesChanged(); emit clockChanged();
     }
     const QString mode=FidanAppearance::mode(settings);
     if(settings.value("appearance/themeSchema",0).toInt()<2){settings.setValue("appearance/themeMode",mode);settings.setValue("appearance/themeSchema",2);}
     const bool dark=FidanAppearance::dark(mode);
     const QString accent = FidanAppearance::accent(settings).name();
+    if (FidanAppearance::green(QColor(settings.value("appearance/accentColor").toString())))
+        settings.setValue("appearance/accentColor", accent);
     QString dock = settings.value("dock/position", "left").toString();
     if (!QStringList{"left", "bottom", "right"}.contains(dock)) dock = "left";
     const int iconSize = std::clamp(settings.value("dock/iconSize", 24).toInt(), 20, 48);
@@ -1079,7 +1182,16 @@ void ShellController::reloadPreferences()
     if (m_darkTheme != dark) { m_darkTheme = dark; emit darkThemeChanged(); }
     if (m_reducedMotion != reduced) { m_reducedMotion = reduced; emit reducedMotionChanged(); }
     if (!qFuzzyCompare(m_interfaceScale, scale)) { m_interfaceScale = scale; emit interfaceScaleChanged(); }
-    const QString wallpaper = settings.value(QStringLiteral("appearance/wallpaper")).toString();
+    QString wallpaper = settings.value(QStringLiteral("appearance/wallpaper")).toString();
+    if (settings.value("appearance/wallpaperSchema", 0).toInt() < 1) {
+        const auto path = QUrl(wallpaper).toLocalFile();
+        if (path == "/usr/share/backgrounds/fidan/fidan-mountain-dawn-4k.png"
+            || path == QStringLiteral(FIDAN_SOURCE_DIR "/artwork/wallpapers/fidan-mountain-dawn-4k.png")) {
+            wallpaper.clear();
+            settings.setValue("appearance/wallpaper", wallpaper);
+        }
+        settings.setValue("appearance/wallpaperSchema", 1);
+    }
     const bool icons = settings.value(QStringLiteral("desktop/showIcons"), true).toBool();
     const bool notifications = settings.value(QStringLiteral("privacy/notifications"), true).toBool();
     const QString keyboard = settings.value(QStringLiteral("input/keyboardLayout"), defaultKeyboardLayout()).toString();
@@ -1108,6 +1220,14 @@ QString ShellController::systemSummary() const {
     return QSysInfo::prettyProductName() + QStringLiteral(" · ") + QSysInfo::currentCpuArchitecture()
         + QStringLiteral(" · ") + QSysInfo::kernelVersion();
 }
+void ShellController::openStorageCare(bool largeFiles)
+{
+    if (m_mockMode) return;
+    if (!startDesktopProcess(QStringLiteral("fidan-protect"),
+                             {largeFiles ? QStringLiteral("--large") : QStringLiteral("--storage")}))
+        emit actionFailed(tr("PiProtect could not be started."));
+}
+
 bool ShellController::openSystemTool(const QString &tool)
 {
     const QMap<QString, QStringList> tools = {

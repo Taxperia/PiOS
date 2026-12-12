@@ -16,6 +16,14 @@
 
 // LayerShellQt changes the shell process environment. Never pass its surface
 // role to a desktop application: applications must use xdg-toplevel windows.
+inline QProcessEnvironment desktopProcessEnvironment()
+{
+    auto environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("QT_WAYLAND_SHELL_INTEGRATION"), QStringLiteral("xdg-shell"));
+    environment.remove(QStringLiteral("QT_WAYLAND_DISABLE_WINDOWDECORATION"));
+    return environment;
+}
+
 inline bool startDesktopProcess(const QString &program, const QStringList &arguments = {},
                                 const QString &workingDirectory = {})
 {
@@ -28,10 +36,7 @@ inline bool startDesktopProcess(const QString &program, const QStringList &argum
     }
     if (executable.isEmpty()) executable = program;
     QProcess process;
-    auto environment = QProcessEnvironment::systemEnvironment();
-    environment.insert(QStringLiteral("QT_WAYLAND_SHELL_INTEGRATION"), QStringLiteral("xdg-shell"));
-    environment.remove(QStringLiteral("QT_WAYLAND_DISABLE_WINDOWDECORATION"));
-    process.setProcessEnvironment(environment);
+    process.setProcessEnvironment(desktopProcessEnvironment());
     process.setProgram(executable);
     process.setArguments(arguments);
     if (!workingDirectory.isEmpty()) process.setWorkingDirectory(workingDirectory);

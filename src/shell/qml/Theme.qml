@@ -20,7 +20,7 @@ QtObject {
     readonly property int radiusSmall: 8
     readonly property int radiusMedium: 12
     readonly property int radiusLarge: 18
-    readonly property int panelHeight: 50
+    readonly property int panelHeight: Controller.panelAppearance?.height ?? 50
     readonly property int motionFast: Controller.reducedMotion ? 0 : 120
     readonly property int motionNormal: Controller.reducedMotion ? 0 : 200
     readonly property string fontFamily: "Inter"

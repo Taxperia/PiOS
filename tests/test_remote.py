@@ -226,14 +226,8 @@ class BrokerTests(unittest.TestCase):
         instance=broker.Broker(lambda *_:1000,lambda *_:None,paths=self.paths)
         with patch.object(broker.time,'monotonic',return_value=100) as clock:
             token=instance.login('maker','secret');ceiling=instance.sessions[token][3]
-            clock.return_value=1200;instance.renew(token)
-            self.assertEqual(instance.sessions[token][1],2400)
-            clock.return_value=2400
-            with self.assertRaises(PermissionError):instance.renew(token)
-            clock.return_value=2500;token=instance.login('maker','secret');ceiling=instance.sessions[token][3]
-            for now in range(3600,int(ceiling),1100):
-                clock.return_value=now;instance.renew(token)
-            self.assertLessEqual(instance.sessions[token][1],ceiling)
+            clock.return_value=100+broker.SESSION_IDLE_SECONDS+1;instance.renew(token)
+            self.assertEqual(instance.sessions[token][1],ceiling)
             clock.return_value=ceiling
             with self.assertRaises(PermissionError):instance.renew(token)
             clock.return_value=ceiling+1;token=instance.login('maker','secret')
@@ -372,12 +366,15 @@ class GatewayTests(unittest.TestCase):
     def test_session_renewal_keeps_stream_identity_and_never_resurrects_expired_cookie(self):
         sessions=gateway.Sessions()
         with patch.object(gateway.time,'monotonic',return_value=100) as clock:
-            sid,session=sessions.create('desktop','fixture-token');cookie='__Host-pios_session='+sid
+            sid,session=sessions.create('setup','fixture-token');cookie='__Host-pios_session='+sid
             clock.return_value=1200;self.assertEqual(sessions.renew(cookie),sid)
             self.assertIs(sessions.get(cookie),session);self.assertEqual(session['expires'],2400)
             clock.return_value=2400
             with self.assertRaises(PermissionError):sessions.renew(cookie)
             clock.return_value=2500;sid,session=sessions.create('desktop');cookie='__Host-pios_session='+sid
+            clock.return_value=2500+broker.SESSION_IDLE_SECONDS+1
+            self.assertIs(sessions.get(cookie),session)
+            self.assertEqual(session['expires'],session['until'])
             clock.return_value=session['until']
             with self.assertRaises(PermissionError):sessions.renew(cookie)
     def test_host_origin_and_authenticated_static_boundaries(self):

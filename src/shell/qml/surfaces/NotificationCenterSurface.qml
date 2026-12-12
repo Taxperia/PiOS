@@ -12,8 +12,10 @@ Window {
     flags: Qt.FramelessWindowHint
     Component.onCompleted: {
         LayerShell.configure(window, "notification-center")
+        LayerShell.positionPanelFlyout(window, Controller.panelPosition)
         visible = !Controller.previewMode && Notifications.historyVisible
     }
+    Connections { target: Controller; function onPreferencesChanged() { LayerShell.positionPanelFlyout(window, Controller.panelPosition) } }
     Connections {
         target: Notifications
         function onHistoryVisibleChanged() {

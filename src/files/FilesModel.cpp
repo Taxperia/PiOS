@@ -679,6 +679,15 @@ void FilesModel::undo()
     }, tr("Undoing the last operation…"), false, failed);
 }
 
+QVariantList FilesModel::rowsForPaths(const QStringList &paths)
+{
+    refresh();
+    QVariantList rows;
+    for (int row = 0; row < m_visible.size(); ++row)
+        if (paths.contains(m_visible.at(row).absoluteFilePath())) rows.append(row);
+    return rows;
+}
+
 void FilesModel::trashEntries(const QVariantList &rows, bool permanently)
 {
     if (busy() || (inTrash() && !permanently)) return;

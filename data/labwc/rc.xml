@@ -58,6 +58,7 @@
     <keybind key="A-F4"><action name="Close" /></keybind>
   </keyboard>
   <windowRules>
+    <windowRule identifier="[Cc]hromium*" serverDecoration="yes" />
     <windowRule identifier="qterminal" serverDecoration="yes" />
     <windowRule identifier="pcmanfm-qt" serverDecoration="yes" />
     <windowRule identifier="lxqt-config" serverDecoration="yes" />

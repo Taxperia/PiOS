@@ -47,9 +47,9 @@ void ProductInfo::applyDefaults()
     m_accent = QStringLiteral("#63DE87");
     m_accentDark = QStringLiteral("#2BA85B");
 
-    const QString installedWallpaper = QStringLiteral("/usr/share/backgrounds/fidan/fidan-mountain-dawn-4k.png");
+    const QString installedWallpaper = QStringLiteral("/usr/share/backgrounds/fidan/fidan-mountain-dawn-clean.png");
     const QString sourceWallpaper = QString::fromUtf8(FIDAN_SOURCE_DIR)
-        + QStringLiteral("/artwork/wallpapers/fidan-mountain-dawn-4k.png");
+        + QStringLiteral("/artwork/wallpapers/fidan-mountain-dawn-clean.png");
     m_wallpaperUrl = QUrl::fromLocalFile(QFileInfo::exists(installedWallpaper)
                                              ? installedWallpaper
                                              : sourceWallpaper);

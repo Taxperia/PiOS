@@ -97,8 +97,54 @@ bool AppModel::launchDesktopId(const QString &desktopId)
     return false;
 }
 
+QVariantMap AppModel::applicationInfo(const QString &appId) const
+{
+    QString key = appId;
+    if (key.endsWith(".desktop")) key.chop(8);
+    if (key.isEmpty()) return {};
+    for (const auto &entry : m_entries) {
+        const auto command = QProcess::splitCommand(entry.exec);
+        if (entry.desktopId.compare(key + ".desktop", Qt::CaseInsensitive) == 0
+            || entry.startupClass.compare(key, Qt::CaseInsensitive) == 0
+            || QFileInfo(command.value(0)).fileName().compare(key, Qt::CaseInsensitive) == 0)
+            return {{"name", entry.name}, {"iconName", entry.icon}, {"desktopId", entry.desktopId},
+                    {"process", QFileInfo(command.value(0)).fileName()}};
+    }
+    return {};
+}
+
 bool AppModel::launchEntry(const Entry &entry)
 {
+    if (entry.desktopId.startsWith("lxqt-") && (entry.desktopId.contains("hibernate") || entry.desktopId.contains("logout") || entry.desktopId.contains("lockscreen"))) {
+        emit systemActionRequested(entry.desktopId.contains("hibernate") ? "hibernate" : entry.desktopId.contains("logout") ? "logout" : "lock");
+        return true;
+    }
+    if (entry.desktopId.contains("pavucontrol", Qt::CaseInsensitive))
+        return startDesktopProcess(QStringLiteral("fidan-settings"), {"--page", "Sound"});
+    const QString executable = QProcess::splitCommand(entry.exec).value(0);
+    if (executable == "deja-dup") {
+        if (QStandardPaths::findExecutable(executable).isEmpty())
+            return startDesktopProcess(QStringLiteral("fidan-settings"), {"--page", "System/backup"});
+        return startDesktopProcess(executable);
+    }
+    const QString gio = QStandardPaths::findExecutable(QStringLiteral("gio"));
+    const bool developmentBinary = executable.startsWith("fidan-") && QStandardPaths::findExecutable(executable).isEmpty();
+    if (!entry.sourcePath.isEmpty() && !gio.isEmpty() && !developmentBinary) {
+        auto *launcher = new QProcess(this);
+        launcher->setProcessEnvironment(desktopProcessEnvironment());
+        const QString name = entry.name;
+        connect(launcher, &QProcess::finished, this, [this, launcher, name](int code, QProcess::ExitStatus status) {
+            if (code != 0 || status != QProcess::NormalExit) emit launchFailed(tr("%1 could not be opened.").arg(name));
+            launcher->deleteLater();
+        });
+        connect(launcher, &QProcess::errorOccurred, this, [this, launcher, name](QProcess::ProcessError error) {
+            if (error != QProcess::FailedToStart) return;
+            emit launchFailed(tr("%1 could not be opened.").arg(name));
+            launcher->deleteLater();
+        });
+        launcher->start(gio, {"launch", entry.sourcePath});
+        return true;
+    }
     QString command = entry.exec;
     command.remove(QRegularExpression(QStringLiteral("\\s+%[fFuUdDnNickvm]")));
     command.remove(QRegularExpression(QStringLiteral("%[fFuUdDnNickvm]")));
@@ -329,6 +375,10 @@ QList<AppModel::Entry> AppModel::discoverApplications() const
             entry.icon = desktop.value(QStringLiteral("Icon")).toString();
             entry.exec = desktop.value(QStringLiteral("Exec")).toString();
             entry.desktopId = file.fileName();
+            if (entry.desktopId == "pcmanfm-qt-desktop-pref.desktop" || entry.desktopId == "lxqt-config-desktop.desktop"
+                || (entry.name.compare("Desktop", Qt::CaseInsensitive) == 0 && entry.exec.contains("pcmanfm"))) continue;
+            entry.startupClass = desktop.value(QStringLiteral("StartupWMClass")).toString();
+            if (entry.desktopId.contains("pavucontrol", Qt::CaseInsensitive)) entry.name = tr("Ses Denetimi");
             if (entry.icon.trimmed().isEmpty()) entry.icon = file.completeBaseName();
             entry.sourcePath = file.absoluteFilePath();
             entry.categories = desktop.value(QStringLiteral("Categories")).toString().split(';', Qt::SkipEmptyParts);

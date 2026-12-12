@@ -413,31 +413,40 @@ void ProtectModel::refreshDisk()
 
 // ---------------------------------------------------------------- large files
 
-void ProtectModel::scanLargeFiles(int minimumMiB)
+void ProtectModel::scanLargeFiles(int minimumMiB, const QUrl &directory)
 {
     if (m_largeScan.isRunning()) return;
+    const QFileInfo location(directory.isEmpty() ? QDir::homePath() : directory.toLocalFile());
+    if (!location.isDir() || !location.isReadable()) {
+        setStatus({}, tr("Tarama için okunabilir bir yerel klasör seç."));
+        return;
+    }
+    const QString root = location.canonicalFilePath();
     m_cancelScan = std::make_shared<std::atomic_bool>(false);
     m_scannedFiles = 0;
     const qint64 minimum = qMax(1, minimumMiB) * 1024LL * 1024LL;
     auto cancel = m_cancelScan;
     auto *counter = &m_scannedFiles;
-    setStatus(tr("Ev klasörün taranıyor…"));
-    m_largeScan.setFuture(QtConcurrent::run([minimum, cancel, counter] {
+    setStatus(tr("%1 taranıyor…").arg(root));
+    m_largeScan.setFuture(QtConcurrent::run([root, minimum, cancel, counter] {
         const QString home = QDir::homePath();
         // Flatpak's object store is managed by Flatpak; deleting from it breaks apps.
         const QStringList excluded{home + QStringLiteral("/.local/share/flatpak"),
                                    QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash")};
         struct Found { QString path; qint64 size; QDateTime modified; QString suffix; };
         QList<Found> found;
-        QDirIterator it(home, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories);
-        while (it.hasNext() && !cancel->load()) {
-            const QString path = it.next();
-            counter->fetch_add(1);
-            bool skip = false;
-            for (const QString &prefix : excluded) if (path.startsWith(prefix + QLatin1Char('/'))) { skip = true; break; }
-            if (skip) continue;
-            const QFileInfo info = it.fileInfo();
-            if (info.size() >= minimum) found.append({path, info.size(), info.lastModified(), info.suffix()});
+        QStringList pending{root};
+        while (!pending.isEmpty() && !cancel->load()) {
+            const QString folder = pending.takeLast();
+            if (std::any_of(excluded.cbegin(), excluded.cend(), [&folder](const QString &path) {
+                    return folder == path || folder.startsWith(path + '/'); })) continue;
+            QDirIterator files(folder, QDir::Files | QDir::Dirs | QDir::Hidden | QDir::NoSymLinks | QDir::NoDotAndDotDot | QDir::Readable);
+            while (files.hasNext() && !cancel->load()) {
+                const QFileInfo info = files.nextFileInfo();
+                if (info.isDir()) { pending.append(info.filePath()); continue; }
+                counter->fetch_add(1);
+                if (info.size() >= minimum) found.append({info.filePath(), info.size(), info.lastModified(), info.suffix()});
+            }
         }
         std::sort(found.begin(), found.end(), [](const Found &a, const Found &b) { return a.size > b.size; });
         QVariantList result;
@@ -445,11 +454,11 @@ void ProtectModel::scanLargeFiles(int minimumMiB)
             const auto &file = found.at(i);
             const QFileInfo info(file.path);
             QString folder = info.absolutePath();
-            if (folder.startsWith(home)) folder.replace(0, home.size(), QStringLiteral("~"));
+            if (folder == home || folder.startsWith(home + '/')) folder.replace(0, home.size(), QStringLiteral("~"));
             result.append(QVariantMap{{QStringLiteral("path"), file.path}, {QStringLiteral("name"), info.fileName()},
                                       {QStringLiteral("folder"), folder}, {QStringLiteral("size"), file.size},
                                       {QStringLiteral("modified"), QLocale().toString(file.modified.date(), QLocale::ShortFormat)},
-                                      {QStringLiteral("kind"), fileKind(file.suffix)}});
+                                      {QStringLiteral("kind"), fileKind(file.suffix)}, {QStringLiteral("canTrash"), insideHome(file.path)}});
         }
         return result;
     }));
@@ -603,6 +612,7 @@ bool ProtectModel::openTool(const QString &tool)
 {
     if (tool == QStringLiteral("store")) return startDesktopProcess(QStringLiteral("fidan-store"));
     if (tool == QStringLiteral("settings")) return startDesktopProcess(QStringLiteral("fidan-settings"));
+    if (tool == QStringLiteral("privacy")) return startDesktopProcess(QStringLiteral("fidan-settings"), {"--page", "Privacy"});
     if (tool == QStringLiteral("taskmanager")) return startDesktopProcess(QStringLiteral("fidan-task-manager"));
     if (tool == QStringLiteral("flatseal")) {
         if (!runQuiet(QStringLiteral("flatpak"), {QStringLiteral("info"), QStringLiteral("com.github.tchx84.Flatseal")}).isEmpty())

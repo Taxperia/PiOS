@@ -34,6 +34,14 @@ qt_add_executable(fidan-shell
 
 target_include_directories(fidan-shell PRIVATE ${PROJECT_SOURCE_DIR}/src/common ${PROJECT_SOURCE_DIR}/src/settings)
 
+qt_add_resources(fidan-shell terminal_style
+    PREFIX /fidan/terminal
+    BASE ${PROJECT_SOURCE_DIR}/data/qterminal
+    FILES ${PROJECT_SOURCE_DIR}/data/qterminal/scrollbar.qss
+          ${PROJECT_SOURCE_DIR}/data/qterminal/PiOS-Dark.colorscheme
+          ${PROJECT_SOURCE_DIR}/data/qterminal/PiOS-Light.colorscheme
+)
+
 set_source_files_properties(${PROJECT_SOURCE_DIR}/src/common/qml/SettingsContent.qml PROPERTIES QT_RESOURCE_ALIAS qml/SettingsContent.qml)
 set_source_files_properties(${PROJECT_SOURCE_DIR}/src/common/qml/DisplayPage.qml PROPERTIES QT_RESOURCE_ALIAS qml/DisplayPage.qml)
 set_source_files_properties(${PROJECT_SOURCE_DIR}/src/common/qml/SettingsScrollView.qml PROPERTIES QT_RESOURCE_ALIAS qml/SettingsScrollView.qml)
@@ -87,6 +95,7 @@ qt_add_qml_module(fidan-shell
         qml/components/StatusCard.qml
         qml/components/SystemIcon.qml
         qml/components/TopBar.qml
+        qml/components/PanelFlyout.qml
         qml/surfaces/StartupSurface.qml
         qml/surfaces/DesktopSurface.qml
         qml/surfaces/DockSurface.qml
@@ -94,6 +103,7 @@ qt_add_qml_module(fidan-shell
         qml/surfaces/NotificationSurface.qml
         qml/surfaces/NotificationCenterSurface.qml
         qml/surfaces/PanelSurface.qml
+        qml/surfaces/PanelFlyoutSurface.qml
         qml/surfaces/PreviewWindow.qml
         qml/surfaces/QuickSettingsSurface.qml
         qml/surfaces/VolumeOsdSurface.qml
@@ -108,8 +118,24 @@ qt_add_translations(fidan-shell
 
 find_package(LayerShellQt QUIET)
 if(LayerShellQt_FOUND)
+    enable_language(C)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(WaylandClient REQUIRED IMPORTED_TARGET wayland-client)
+    find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
+    set(TOPLEVEL_PROTOCOL ${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-foreign-toplevel-management-unstable-v1.xml)
+    add_custom_command(
+        OUTPUT foreign-toplevel-client.h foreign-toplevel-protocol.c
+        COMMAND ${WAYLAND_SCANNER} client-header ${TOPLEVEL_PROTOCOL} foreign-toplevel-client.h
+        COMMAND ${WAYLAND_SCANNER} private-code ${TOPLEVEL_PROTOCOL} foreign-toplevel-protocol.c
+        DEPENDS ${TOPLEVEL_PROTOCOL}
+        VERBATIM
+    )
+    target_sources(fidan-shell PRIVATE WaylandToplevels.cpp WaylandToplevels.h
+        ${CMAKE_CURRENT_BINARY_DIR}/foreign-toplevel-client.h
+        ${CMAKE_CURRENT_BINARY_DIR}/foreign-toplevel-protocol.c)
+    target_include_directories(fidan-shell PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
     target_compile_definitions(fidan-shell PRIVATE FIDAN_HAS_LAYER_SHELL=1)
-    target_link_libraries(fidan-shell PRIVATE LayerShellQt::Interface)
+    target_link_libraries(fidan-shell PRIVATE LayerShellQt::Interface PkgConfig::WaylandClient)
 endif()
 
 target_compile_definitions(fidan-shell PRIVATE

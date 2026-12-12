@@ -67,7 +67,7 @@ install(DIRECTORY data/icons/mimetypes/
 install(FILES config/product.json
     DESTINATION ${CMAKE_INSTALL_DATADIR}/fidan
 )
-install(FILES artwork/wallpapers/fidan-mountain-dawn-4k.png artwork/wallpapers/fidan-mountain-dawn.png
+install(FILES artwork/wallpapers/fidan-mountain-dawn-4k.png artwork/wallpapers/fidan-mountain-dawn.png artwork/wallpapers/fidan-mountain-dawn-clean.png
     DESTINATION ${CMAKE_INSTALL_DATADIR}/backgrounds/fidan
 )
 install(FILES artwork/ASSET-LICENSES.md artwork/wallpapers/fidan-mountain-dawn.prompt.txt
@@ -140,6 +140,8 @@ install(FILES data/qt6ct/qt6ct.conf
 install(FILES data/themes/fidan-dark.conf data/themes/fidan.qss
     DESTINATION ${CMAKE_INSTALL_DATADIR}/fidan/themes
 )
+install(DIRECTORY data/themes/Fidan DESTINATION ${CMAKE_INSTALL_DATADIR}/themes)
+install(FILES data/labwc/themerc-override DESTINATION ${CMAKE_INSTALL_DATADIR}/themes/Fidan/labwc RENAME themerc)
 install(FILES data/qterminal/qterminal.ini
     DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/xdg/qterminal.org
 )

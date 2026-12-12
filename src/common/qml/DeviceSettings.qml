@@ -27,18 +27,118 @@ Item {
         id: body; width: root.width; spacing: 14
         ColumnLayout {
             visible: root.page === "Sound"; Layout.fillWidth: true; spacing: 12
-            SettingsControls.Title { text: qsTr("Çıkış · hoparlör ve kulaklık") }
-            Repeater { model: root.state.outputs || []; delegate: AudioDevice { required property var modelData; record: modelData; kind: "sink" } }
-            SettingsControls.Caption { visible: !(root.state.outputs || []).length; text: hub.refreshing ? qsTr("Ses aygıtları okunuyor…") : qsTr("Çıkış aygıtı bulunamadı. PipeWire/PulseAudio oturumunu kontrol et.") }
-            SettingsControls.Title { text: qsTr("Giriş · mikrofon") }
-            Repeater { model: root.state.inputs || []; delegate: AudioDevice { required property var modelData; record: modelData; kind: "source" } }
-            SettingsControls.Caption { visible: !(root.state.inputs || []).length; text: qsTr("Kayıt için kullanılabilen mikrofon bulunamadı. Hoparlör izleme kaynakları mikrofon listesinde gösterilmez.") }
-            SettingsControls.Title { text: qsTr("Uygulama sesleri") }
+            SettingsControls.Segments { id: soundSection; labels: [qsTr("Hoparlör ve kulaklık"), qsTr("Mikrofon"), qsTr("Ses karıştırıcısı")] }
             Repeater {
-                model: root.state.streams || []
-                delegate: SettingsControls.Card { required property var modelData; SettingsControls.Label { text: modelData.name } SettingsControls.Slider { from: 0; to: 100; value: modelData.volume; enabled: !root.hub.busy && !Controller.mockMode; onMoved: if(!pressed) root.hub.setApplicationVolume(modelData.id,Math.round(value)); onPressedChanged: if(!pressed && !root.hub.busy) root.hub.setApplicationVolume(modelData.id,Math.round(value)) } }
+                model: soundSection.currentIndex === 0 ? (root.state.outputs || []) : soundSection.currentIndex === 1 ? (root.state.inputs || []) : []
+                delegate: AudioDevice { required property var modelData; record: modelData; kind: soundSection.currentIndex === 0 ? "sink" : "source" }
             }
-            SettingsControls.Caption { visible: !(root.state.streams || []).length; text: qsTr("Ses çalan uygulamalar burada görünür.") }
+            SettingsControls.Caption { visible: soundSection.currentIndex === 0 && !(root.state.outputs || []).length; text: hub.refreshing ? qsTr("Ses aygıtları okunuyor…") : qsTr("Kullanılabilir ses çıkışı bulunamadı.") }
+            SettingsControls.Caption { visible: soundSection.currentIndex === 1 && !(root.state.inputs || []).length; text: hub.refreshing ? qsTr("Ses aygıtları okunuyor…") : qsTr("Kayıt için kullanılabilen mikrofon bulunamadı.") }
+            Repeater {
+                model: soundSection.currentIndex === 2 ? (root.state.streams || []) : []
+                delegate: SettingsControls.Card {
+                    id: stream
+                    required property var modelData
+                    readonly property var outputs: root.state.outputs || []
+                    RowLayout {
+                        Layout.fillWidth: true
+                        SettingsControls.Icon { name: "audio-volume-high-symbolic" }
+                        SettingsControls.Title { text: stream.modelData.name }
+                        SettingsControls.Button {
+                            text: stream.modelData.muted ? qsTr("Sesi aç") : qsTr("Sessize al")
+                            enabled: !root.hub.busy && !Controller.mockMode
+                            onClicked: root.hub.setApplicationMute(stream.modelData.id, !stream.modelData.muted)
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        SettingsControls.Slider {
+                            id: level
+                            Accessible.name: qsTr("Uygulama ses düzeyi")
+                            from: 0; to: 100; value: stream.modelData.volume
+                            enabled: !root.hub.busy && !Controller.mockMode
+                            onMoved: if (!pressed) root.hub.setApplicationVolume(stream.modelData.id, Math.round(value))
+                            onPressedChanged: if (!pressed && !root.hub.busy) root.hub.setApplicationVolume(stream.modelData.id, Math.round(value))
+                        }
+                        SettingsControls.Label { Layout.fillWidth: false; text: Math.round(level.value) + "%" }
+                    }
+                    SettingsControls.Combo {
+                        Accessible.name: qsTr("Uygulama ses çıkışı")
+                        model: stream.outputs.map(output => output.description)
+                        currentIndex: stream.outputs.findIndex(output => output.index === stream.modelData.sink)
+                        enabled: stream.outputs.length > 1 && !root.hub.busy && !Controller.mockMode
+                        onActivated: root.hub.moveApplicationAudio(stream.modelData.id, stream.outputs[currentIndex].name)
+                    }
+                }
+            }
+            SettingsControls.Caption { visible: soundSection.currentIndex === 2 && !(root.state.streams || []).length; text: qsTr("Ses çalan uygulamalar burada görünür.") }
+        }
+        ColumnLayout {
+            visible: root.page === "Bluetooth"; Layout.fillWidth: true; spacing: 12
+            readonly property var devices: root.state.bluetoothDevices || []
+            id: bluetoothPage
+            SettingsControls.Card {
+                SettingsControls.Toggle {
+                    label: qsTr("Bluetooth")
+                    hint: Controller.bluetoothAvailable ? qsTr("Kulaklık, klavye ve diğer kablosuz aygıtlar") : qsTr("Bluetooth bağdaştırıcısı bulunamadı.")
+                    checked: Controller.bluetoothEnabled && Controller.bluetoothAvailable
+                    enabled: Controller.bluetoothAvailable && !root.hub.busy
+                    onToggled: Controller.toggleBluetooth()
+                }
+                SettingsControls.Button {
+                    text: root.hub.busy ? qsTr("İşlem sürüyor…") : qsTr("Yakındaki aygıtları tara")
+                    enabled: Controller.bluetoothEnabled && root.state.bluetoothAdapter && !root.hub.busy
+                    onClicked: root.hub.scanBluetooth()
+                }
+            }
+            Repeater {
+                model: Controller.bluetoothEnabled ? bluetoothPage.devices : []
+                delegate: SettingsControls.Card {
+                    id: bluetooth
+                    required property var modelData
+                    RowLayout {
+                        Layout.fillWidth: true
+                        SettingsControls.Icon { name: "bluetooth-symbolic" }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            SettingsControls.Title { text: bluetooth.modelData.name; textFormat: Text.PlainText }
+                            SettingsControls.Caption {
+                                text: (bluetooth.modelData.connected ? qsTr("Bağlı") : bluetooth.modelData.paired ? qsTr("Eşleştirildi") : qsTr("Yakındaki aygıt"))
+                                      + " · " + bluetooth.modelData.address
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        SettingsControls.Button {
+                            text: bluetooth.modelData.connected ? qsTr("Bağlantıyı kes") : bluetooth.modelData.paired ? qsTr("Bağlan") : qsTr("Eşleştir")
+                            enabled: !root.hub.busy
+                            onClicked: root.hub.manageBluetoothDevice(bluetooth.modelData.address,
+                                bluetooth.modelData.connected ? "disconnect" : bluetooth.modelData.paired ? "connect" : "pair")
+                        }
+                        SettingsControls.Button {
+                            visible: bluetooth.modelData.paired
+                            text: qsTr("Aygıtı unut…")
+                            enabled: !root.hub.busy
+                            onClicked: {
+                                forget.address = bluetooth.modelData.address
+                                forget.open()
+                            }
+                        }
+                    }
+                }
+            }
+            SettingsControls.Caption {
+                visible: Controller.bluetoothEnabled && !bluetoothPage.devices.length
+                text: qsTr("Bir aygıtı görünür yaptığında yakındaki aygıtları tara.")
+            }
+            SettingsControls.Link {
+                label: qsTr("PIN ile eşleştirme")
+                hint: qsTr("PIN veya eşleştirme onayı isteyen aygıtlar")
+                iconName: "bluetooth-symbolic"
+                enabled: Controller.bluetoothEnabled
+                onTriggered: Controller.openSystemTool("bluetooth")
+            }
         }
         ColumnLayout {
             visible: root.page === "Power"; Layout.fillWidth: true; spacing: 12
@@ -55,8 +155,11 @@ Item {
                 SettingsControls.Caption { visible: !(root.state.profiles || []).length; text: qsTr("Güç profili hizmeti veya donanım desteği bulunamadı. WSL/sanal makinelerde bu normal olabilir.") }
             }
             Repeater { model: root.state.batteries || []; delegate: SettingsControls.Card { required property var modelData; SettingsControls.Title { text: qsTr("Pil · %1%").arg(modelData.capacity) } SettingsControls.Caption { text: modelData.name+" · "+modelData.status } } }
-            SettingsControls.Card { visible: !(root.state.batteries || []).length; SettingsControls.Caption { text: qsTr("Pil raporlayan bir aygıt yok; sistem masaüstü/sanal cihaz olarak çalışıyor.") } }
             OtherSettingsPage { category: "Power"; modernPower: true; Layout.fillWidth: true; Layout.preferredHeight: implicitHeight }
+            SettingsControls.Card {
+                SettingsControls.Title { text: qsTr("Tarayıcı oturumu") }
+                SettingsControls.Caption { text: qsTr("Boşta kalınca çıkış varsayılan olarak kapalıdır. Süreyi tarayıcı masaüstündeki Oturum araçları bölümünden seçebilirsin.") }
+            }
         }
         ColumnLayout {
             visible: root.page === "Keyboard & Mouse"; Layout.fillWidth: true; spacing: 12
@@ -79,5 +182,13 @@ Item {
             }
         }
         SettingsControls.Caption { visible: root.hub.error.length>0; text: root.hub.error; color: Controller.darkTheme ? Controller.themeColor("#FFB3A3", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#A43138", Controller.themeMode, Controller.darkTheme) }
+    }
+    Dialog {
+        id: forget
+        property string address
+        parent: Overlay.overlay; anchors.centerIn: parent; modal: true
+        title: qsTr("Bluetooth aygıtı unutulsun mu?")
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: root.hub.manageBluetoothDevice(address, "remove")
     }
 }

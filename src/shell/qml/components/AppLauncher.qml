@@ -184,7 +184,7 @@ Rectangle {
                     { title: qsTr("Accessories"), category: "Utility", icon: "display" },
                     { title: qsTr("Development"), category: "Development", icon: "code" },
                     { title: qsTr("Education"), category: "Education", icon: "education" },
-                    { title: qsTr("Graphics"), category: "Graphics", icon: "palette" },
+                    { title: qsTr("Graphics"), category: "Graphics", icon: "graphics" },
                     { title: qsTr("Internet"), category: "Network", icon: "globe" },
                     { title: qsTr("Multimedia"), category: "AudioVideo", icon: "media" },
                     { title: qsTr("Office"), category: "Office", icon: "file" },
@@ -207,7 +207,15 @@ Rectangle {
             Item { width: 1; height: 8 }
             NavigationButton { objectName: "launcher-pinned"; text: qsTr("Pinned Apps"); symbol: "pin"; selected: Applications.category === "Pinned" && root.page === "apps"; onClicked: root.selectCategory("Pinned") }
             NavigationButton { objectName: "launcher-recent"; text: qsTr("Recent Files"); symbol: "recent"; selected: root.page === "recent"; onClicked: { root.page = "recent"; search.clear(); body.contentY = 0 } }
-            NavigationButton { objectName: "launcher-power"; text: qsTr("Power"); symbol: "power"; trailing: true; onClicked: powerMenu.popup(this, width, -powerMenu.height + height) }
+            NavigationButton {
+                objectName: "launcher-power"; text: qsTr("Power"); symbol: "power"; trailing: true
+                onClicked: {
+                    const position = mapToItem(root, width + 4, 0)
+                    powerMenu.x = position.x
+                    powerMenu.y = Math.min(position.y, root.height - powerMenu.implicitHeight - 12)
+                    powerMenu.open()
+                }
+            }
         }
         LabelText { anchors.left: parent.left; anchors.leftMargin: 27; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; text: "PiOS"; font.pixelSize: 10; font.letterSpacing: 2.5; color: root.muted; opacity: 0.55 }
     }
@@ -245,7 +253,7 @@ Rectangle {
             id: preferences
             objectName: "launcher-preferences"; Layout.preferredWidth: 36; Layout.preferredHeight: 36; hoverEnabled: true; padding: 9
             Accessible.name: qsTr("Open settings"); ToolTip.visible: hovered; ToolTip.text: qsTr("Open settings")
-            contentItem: SystemIcon { name: "preferences"; color: root.foreground }
+            contentItem: SystemIcon { name: "sliders"; color: root.foreground }
             background: Rectangle { radius: 8; color: preferences.hovered ? Controller.themeColor("#284D6A59", Controller.themeMode, Controller.darkTheme) : "transparent"; border.color: root.hairline }
             onClicked: { Controller.openSettings(); Controller.launcherVisible = false }
         }
@@ -396,6 +404,12 @@ Rectangle {
     }
     LauncherMenu {
         id: powerMenu
+        objectName: "launcherPowerMenu"
+        parent: root
+        popupType: Popup.Item
+        width: 182
+        MenuItem { text: qsTr("Sleep"); enabled: Controller.suspendAvailable; onTriggered: { Controller.requestPowerAction("suspend"); Controller.launcherVisible = false } }
+        MenuItem { text: qsTr("Sign out"); onTriggered: { Controller.requestPowerAction("logout"); Controller.launcherVisible = false } }
         MenuItem { text: qsTr("Lock"); enabled: Controller.lockAvailable; onTriggered: { Controller.lockSession(); Controller.launcherVisible = false } }
         MenuSeparator {}
         MenuItem { text: qsTr("Restart…"); enabled: Controller.powerActionsAvailable; onTriggered: { root.pendingPowerAction = "restart"; powerDialog.open() } }

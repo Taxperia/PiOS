@@ -141,7 +141,7 @@ Control {
                         Button {required property var modelData;text:modelData.name;checkable:true;checked:Controller.themeMode===modelData.id;onClicked:Controller.themeMode=modelData.id}
                     }}
                     Label {text:qsTr("Accent color");color:root.ink}
-                    Flow {Layout.fillWidth:true;spacing:8;Repeater {model:["#63de8a","#2589ff","#ac55ef","#ed449a","#ff9546","#ffd35d","#ff575e","#24c5cc"]
+                    Flow {Layout.fillWidth:true;spacing:8;Repeater {model:["#8c90e8","#2589ff","#ac55ef","#ed449a","#ff9546","#ffd35d","#ff575e","#24c5cc"]
                         Button {required property string modelData;width:40;height:40;onClicked:Controller.accentColor=modelData;Accessible.name:qsTr("Accent color %1").arg(modelData);background:Rectangle {color:parent.modelData;radius:20;border.width:Controller.accentColor===parent.modelData?3:0;border.color:root.ink}}
                     }}
                     Label {text:qsTr("Dock position");color:root.ink}

@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 import QtQuick.Window
 
 ApplicationWindow {
@@ -17,15 +18,17 @@ ApplicationWindow {
     readonly property color bg: UiStyle.dark ? "#151515" : "#F4F4F4"
     readonly property color panel: UiStyle.dark ? "#1E1E1E" : "#ffffff"
     readonly property color raised: UiStyle.dark ? "#242424" : "#F8F8F8"
-    readonly property color line: UiStyle.dark ? "#2b3a34" : "#dce5df"
+    readonly property color line: UiStyle.dark ? "#3B3B3B" : "#DCDCDC"
     readonly property color ink: UiStyle.dark ? "#F1F1F1" : "#232323"
-    readonly property color muted: UiStyle.dark ? "#95aaa0" : "#65796d"
-    readonly property color accent: UiStyle.color("#63DE8A", UiStyle.dark, UiStyle.mode)
+    readonly property color muted: UiStyle.dark ? "#ABABAB" : "#606060"
+    readonly property color accent: UiStyle.accent
     readonly property color warn: UiStyle.dark ? "#f2c66d" : "#a86a00"
     readonly property color bad: UiStyle.dark ? "#ff8f98" : "#b52f3b"
     readonly property color blue: UiStyle.dark ? "#79b7ff" : "#246cc0"
     property string page: InitialPage
-    property int threshold: 100
+    property int threshold: 10
+    property url scanDirectory: ""
+    property bool startedScan: false
     property var selectedCleanup: ({})
 
     readonly property real memoryUsed: ProtectBackend.memoryTotal - ProtectBackend.memoryAvailable
@@ -48,6 +51,11 @@ ApplicationWindow {
         selectedCleanup = selection
     }
     function quickCare() { page = "storage"; ProtectBackend.analyzeCleanup() }
+    FolderDialog {
+        id: scanFolder
+        title: qsTr("Taranacak klasörü seç")
+        onAccepted: { root.scanDirectory = selectedFolder; root.startedScan = false }
+    }
 
     Component.onCompleted: { ProtectBackend.checkProtection(); ProtectBackend.analyzeCleanup() }
     Connections { target: ProtectBackend; function onCleanupChanged() { root.resetSelection() } }
@@ -285,6 +293,7 @@ ApplicationWindow {
                                 Label { text: ProtectBackend.analyzing ? qsTr("Hesaplanıyor…") : qsTr("Seçili ögelerde yaklaşık %1").arg(root.size(root.cleanupTotal())); color: root.muted; font.pixelSize: 11 }
                             }
                             Item { Layout.fillWidth: true }
+                            Action { text: qsTr("Gizlilik ayarları"); onClicked: ProtectBackend.openTool("privacy") }
                             Action { text: qsTr("Ayrıntılar"); onClicked: root.page = "storage" }
                         }
                     }
@@ -407,37 +416,49 @@ ApplicationWindow {
             ColumnLayout {
                 spacing: 14
                 Card {
-                    Layout.fillWidth: true; Layout.preferredHeight: 70
-                    RowLayout {
-                        anchors.fill: parent; anchors.margins: 16; spacing: 10
-                        Label { text: qsTr("En küçük boyut") }
-                        Repeater {
-                            model: [50, 100, 500, 1024]
-                            Action {
-                                required property int modelData
-                                text: modelData >= 1024 ? "1 GB" : modelData + " MB"
-                                primary: root.threshold === modelData
-                                onClicked: root.threshold = modelData
-                            }
+                    Layout.fillWidth: true; Layout.preferredHeight: 112
+                    ColumnLayout {
+                        anchors.fill: parent; anchors.margins: 12; spacing: 4
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { Layout.fillWidth: true; text: root.scanDirectory.toString() ? decodeURI(root.scanDirectory.toString().replace(/^file:\/\//, "")) : qsTr("Ev klasörü"); elide: Text.ElideMiddle }
+                            Action { text: qsTr("Ev klasörü"); enabled: !ProtectBackend.scanningLargeFiles && root.scanDirectory.toString() !== ""; onClicked: { root.scanDirectory = ""; root.startedScan = false } }
+                            Action { text: qsTr("Klasör seç"); enabled: !ProtectBackend.scanningLargeFiles; onClicked: scanFolder.open() }
                         }
-                        Item { Layout.fillWidth: true }
-                        Label { visible: ProtectBackend.scanningLargeFiles; text: qsTr("%1 dosya incelendi").arg(ProtectBackend.scannedFiles); color: root.muted }
-                        Action {
-                            primary: !ProtectBackend.scanningLargeFiles
-                            text: ProtectBackend.scanningLargeFiles ? qsTr("Durdur") : qsTr("Tara")
-                            onClicked: ProtectBackend.scanningLargeFiles ? ProtectBackend.cancelLargeFileScan() : ProtectBackend.scanLargeFiles(root.threshold)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: qsTr("En küçük boyut") }
+                            ComboBox {
+                                id: sizeFilter
+                                model: [1, 10, 50, 100, 500, 1024]; currentIndex: 1
+                                enabled: !ProtectBackend.scanningLargeFiles
+                                delegate: ItemDelegate { required property int modelData; width: sizeFilter.width; text: modelData >= 1024 ? "1 GB" : modelData + " MB" }
+                                displayText: currentValue >= 1024 ? "1 GB" : currentValue + " MB"
+                                onActivated: { root.threshold = currentValue; root.startedScan = false }
+                            }
+                            Item { Layout.fillWidth: true }
+                            Label { visible: ProtectBackend.scanningLargeFiles; text: qsTr("%1 dosya incelendi").arg(ProtectBackend.scannedFiles); color: root.muted }
+                            Action {
+                                primary: !ProtectBackend.scanningLargeFiles
+                                text: ProtectBackend.scanningLargeFiles ? qsTr("Durdur") : qsTr("Tara")
+                                onClicked: {
+                                    if (ProtectBackend.scanningLargeFiles) ProtectBackend.cancelLargeFileScan()
+                                    else { root.startedScan = true; ProtectBackend.scanLargeFiles(root.threshold, root.scanDirectory) }
+                                }
+                            }
                         }
                     }
                 }
                 Card {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     Label {
-                        anchors.centerIn: parent; visible: ProtectBackend.largeFiles.length === 0
-                        text: ProtectBackend.scanningLargeFiles ? qsTr("Taranıyor…") : qsTr("Büyük dosyaları bulmak için Tara'ya bas.")
+                        anchors.centerIn: parent; visible: !root.startedScan || ProtectBackend.largeFiles.length === 0
+                        text: ProtectBackend.scanningLargeFiles ? qsTr("Taranıyor…") : root.startedScan ? qsTr("Bu klasörde seçilen boyutta dosya bulunamadı.") : qsTr("Bir klasör ve boyut seçip Tara'ya bas.")
                         color: root.muted
                     }
                     ListView {
                         id: largeList
+                        visible: root.startedScan && !ProtectBackend.scanningLargeFiles
                         anchors.fill: parent; anchors.margins: 10; clip: true; spacing: 2
                         model: ProtectBackend.largeFiles
                         ScrollBar.vertical: ScrollBar {}
@@ -463,7 +484,7 @@ ApplicationWindow {
                             Row {
                                 id: actions; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                                 Action { text: qsTr("Klasörü aç"); onClicked: ProtectBackend.revealFile(fileRow.modelData.path) }
-                                Action { danger: true; text: qsTr("Çöpe taşı"); onClicked: { confirmTrash.path = fileRow.modelData.path; confirmTrash.name = fileRow.modelData.name; confirmTrash.open() } }
+                                Action { visible: fileRow.modelData.canTrash; danger: true; text: qsTr("Çöpe taşı"); onClicked: { confirmTrash.path = fileRow.modelData.path; confirmTrash.name = fileRow.modelData.name; confirmTrash.open() } }
                             }
                         }
                     }

@@ -82,6 +82,34 @@ Item {
         handle: Rectangle { x: slider.leftPadding + slider.visualPosition*(slider.availableWidth-width); y: slider.topPadding + slider.availableHeight/2-height/2; width: 17; height: 17; radius: 9; color: Controller.accentColor; border.width: 1; border.color: Controller.themeColor("#D1EBDD", Controller.themeMode, Controller.darkTheme) }
     }
     component Combo: SettingsCombo { }
+    component SegmentTab: QQC.TabButton {
+        id: tab
+        implicitHeight: 36
+        contentItem: Text {
+            text: tab.text; color: Controller.darkTheme ? "#f5f5f5" : "#202431"
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            font.family: "Inter"; font.pixelSize: 11; font.weight: tab.checked ? Font.DemiBold : Font.Medium
+            elide: Text.ElideRight
+        }
+        background: Rectangle {
+            radius: 8
+            color: tab.checked ? Qt.alpha(Controller.accentColor, 0.20)
+                : (Controller.darkTheme ? (tab.hovered ? "#303030" : "#232323") : (tab.hovered ? "#e0e5f0" : "#eef0f5"))
+            border.width: 1
+            border.color: tab.checked || tab.activeFocus ? Controller.accentColor : (Controller.darkTheme ? "#393939" : "#d0d6e2")
+        }
+    }
+    component Segments: QQC.TabBar {
+        id: segments
+        property list<string> labels
+        Layout.fillWidth: true
+        implicitHeight: 36
+        spacing: 6
+        background: Item {}
+        SegmentTab { text: segments.labels[0] || "" }
+        SegmentTab { text: segments.labels[1] || "" }
+        SegmentTab { text: segments.labels[2] || "" }
+    }
     component Link: Rectangle {
         id: link; property string label; property string hint: ""; property string value: ""; property string iconName: "go-next-symbolic"
         signal triggered()

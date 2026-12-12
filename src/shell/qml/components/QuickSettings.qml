@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import Fidan.Shell
 
 GlassPanel {
@@ -15,6 +16,27 @@ GlassPanel {
 
     property string pendingPowerAction: ""
 
+    component QuickAction: Button {
+        id: action
+        property string glyph
+        property bool selected: false
+        implicitHeight: 42
+        leftPadding: 10; rightPadding: 10
+        opacity: enabled ? 1 : .45
+        background: Rectangle {
+            radius: 8
+            color: action.selected ? Qt.alpha(Theme.accent, .18) : action.hovered || action.visualFocus
+                ? (Controller.darkTheme ? "#363636" : "#E0E0E0") : (Controller.darkTheme ? "#272727" : "#F1F1F1")
+            border.width: 1
+            border.color: action.visualFocus ? Theme.accent : Theme.border(Controller.darkTheme)
+        }
+        contentItem: RowLayout {
+            spacing: 8
+            SystemIcon { Layout.preferredWidth: 18; Layout.preferredHeight: 18; name: action.glyph; color: Theme.text(Controller.darkTheme) }
+            Text { Layout.fillWidth: true; text: action.text; color: Theme.text(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
+        }
+    }
+
     component ToggleTile: Rectangle {
         id: tile
         property string iconName: ""
@@ -27,11 +49,11 @@ GlassPanel {
         height: 62
         radius: 11
         opacity: available ? 1.0 : 0.46
-        color: checked ? Controller.themeColor("#315E46", Controller.themeMode, Controller.darkTheme) : Controller.darkTheme
-            ? (tileMouse.containsMouse ? "#34413C" : "#A6222D29")
+        color: checked ? Qt.alpha(Theme.accent, Controller.darkTheme ? .28 : .2) : Controller.darkTheme
+            ? (tileMouse.containsMouse ? "#363636" : "#272727")
             : (tileMouse.containsMouse ? "#DCDCDC" : "#E6E6E6")
         border.width: 1
-        border.color: checked ? Controller.themeColor("#4D8968", Controller.themeMode, Controller.darkTheme) : Theme.border(Controller.darkTheme)
+        border.color: checked ? Qt.alpha(Theme.accent, .55) : Theme.border(Controller.darkTheme)
 
         Row {
             anchors.fill: parent
@@ -40,15 +62,15 @@ GlassPanel {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 34; height: 34; radius: 9
-                color: tile.checked ? Controller.themeColor("#3A7857", Controller.themeMode, Controller.darkTheme) : (Controller.darkTheme ? Controller.themeColor("#33423D", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#CBDCD1", Controller.themeMode, Controller.darkTheme))
+                color: tile.checked ? Theme.accentStrong : (Controller.darkTheme ? "#3A3A3A" : "#D5D5D5")
                 SystemIcon { anchors.centerIn: parent; width: 19; height: 19; name: tile.iconName; color: tile.checked ? "white" : Theme.text(Controller.darkTheme) }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 78
                 spacing: 3
-                Text { width: parent.width; text: tile.title; elide: Text.ElideRight; color: tile.checked ? "white" : Theme.text(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold }
-                Text { width: parent.width; text: tile.subtitle; elide: Text.ElideRight; color: tile.checked ? Controller.themeColor("#D5F0DF", Controller.themeMode, Controller.darkTheme) : Theme.muted(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 8 }
+                Text { width: parent.width; text: tile.title; elide: Text.ElideRight; color: Theme.text(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold }
+                Text { width: parent.width; text: tile.subtitle; elide: Text.ElideRight; color: Theme.muted(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 9 }
             }
         }
         MouseArea { id: tileMouse; anchors.fill: parent; enabled: tile.available; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.clicked() }
@@ -136,7 +158,7 @@ GlassPanel {
             ToggleTile { iconName: "bluetooth"; title: qsTr("Bluetooth"); available: Controller.bluetoothAvailable; subtitle: !available ? qsTr("Unavailable") : checked ? qsTr("On") : qsTr("Off"); checked: Controller.bluetoothEnabled; onClicked: Controller.toggleBluetooth() }
             ToggleTile { iconName: "moon"; title: qsTr("Dark Mode"); subtitle: checked ? qsTr("On") : qsTr("Off"); checked: Controller.darkTheme; onClicked: Controller.darkTheme = !Controller.darkTheme }
             ToggleTile {
-                iconName: "bolt"
+                iconName: "power-profile"
                 title: qsTr("Power Mode")
                 available: Controller.powerProfilesAvailable
                 subtitle: available ? Controller.powerProfile : qsTr("Unavailable")
@@ -144,8 +166,6 @@ GlassPanel {
                 onClicked: Controller.cyclePowerProfile()
             }
         }
-
-        MediaCard { width: parent.width }
 
         Rectangle { width: parent.width; height: 1; color: Theme.border(Controller.darkTheme); opacity: 0.7 }
 
@@ -177,16 +197,29 @@ GlassPanel {
             }
             Text { anchors.verticalCenter: parent.verticalCenter; text: DesktopServices.microphoneMuted ? qsTr("Microphone off") : qsTr("Microphone on"); color: Theme.text(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 11 }
         }
-        Button {
+        QuickAction {
             objectName: "audioMixerToggle"
-            width: parent.width; height: 32
+            width: parent.width
             visible: Controller.audioAvailable
+            glyph: "sliders"
+            selected: root.mixerExpanded
             text: root.mixerExpanded ? qsTr("Hide audio mixer") : qsTr("Outputs and application volume")
-            palette.button: Theme.raised(Controller.darkTheme); palette.buttonText: Theme.text(Controller.darkTheme)
-            font.family: Theme.fontFamily; font.pixelSize: 10
             onClicked: { root.mixerExpanded = !root.mixerExpanded; if (root.mixerExpanded) DesktopServices.refreshAudio() }
         }
         AudioMixer { width: parent.width; visible: root.mixerExpanded }
+        QuickAction {
+            width: parent.width
+            glyph: "camera-frame"
+            text: qsTr("Take a screenshot")
+            onClicked: { Controller.quickSettingsVisible = false; DesktopServices.screenshotVisible = true }
+        }
+
+        Loader {
+            width: parent.width
+            visible: active
+            active: DesktopServices.media.playing === true
+            sourceComponent: Component { MediaCard {} }
+        }
 
         Row {
             width: parent.width; height: 30; spacing: 7
@@ -194,13 +227,6 @@ GlassPanel {
             SystemIcon { anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: DesktopServices.pluggedIn ? "bolt" : "battery"; color: DesktopServices.batteryPercent <= 20 && !DesktopServices.pluggedIn ? Controller.themeColor("#EBA165", Controller.themeMode, Controller.darkTheme) : Theme.accent }
             Text { anchors.verticalCenter: parent.verticalCenter; text: DesktopServices.batteryPercent + "% · " + (DesktopServices.charging ? qsTr("Charging") : DesktopServices.pluggedIn ? qsTr("External power") : qsTr("On battery")); color: Theme.text(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 11 }
         }
-        Button {
-            width: parent.width; height: 32; text: qsTr("Take a screenshot")
-            palette.button: Theme.raised(Controller.darkTheme); palette.buttonText: Theme.text(Controller.darkTheme)
-            font.family: Theme.fontFamily; font.pixelSize: 10
-            onClicked: { Controller.quickSettingsVisible = false; DesktopServices.screenshotVisible = true }
-        }
-
         Rectangle { width: parent.width; height: 1; color: Theme.border(Controller.darkTheme); opacity: 0.7 }
 
         Row {
@@ -219,7 +245,7 @@ GlassPanel {
                     height: 62
                     radius: 10
                     color: Controller.darkTheme
-                        ? (actionMouse.containsMouse ? "#404040" : "#9A202A27")
+                        ? (actionMouse.containsMouse ? "#404040" : "#292929")
                         : (actionMouse.containsMouse ? "#DCDCDC" : "#E6E6E6")
                     border.width: 1
                     border.color: Theme.border(Controller.darkTheme)
@@ -228,7 +254,7 @@ GlassPanel {
                         anchors.centerIn: parent
                         spacing: 6
                         SystemIcon { anchors.horizontalCenter: parent.horizontalCenter; width: 18; height: 18; name: modelData.icon; color: Theme.text(Controller.darkTheme) }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.title; color: Theme.muted(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 8 }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.title; color: Theme.text(Controller.darkTheme); font.family: Theme.fontFamily; font.pixelSize: 10 }
                     }
                     MouseArea {
                         id: actionMouse
@@ -256,7 +282,7 @@ GlassPanel {
         visible: root.pendingPowerAction.length > 0
         z: 20
         radius: root.radius
-        color: Controller.darkTheme ? Controller.themeColor("#F20B1311", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#FAF8FBF9", Controller.themeMode, Controller.darkTheme)
+        color: Controller.darkTheme ? "#F2191919" : "#FAF8F8F8"
 
         Column {
             anchors.centerIn: parent
@@ -265,7 +291,7 @@ GlassPanel {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 54; height: 54; radius: 16
-                color: Controller.themeColor("#2C4038", Controller.themeMode, Controller.darkTheme)
+                color: Controller.darkTheme ? "#303030" : "#E7E7E7"
                 SystemIcon { anchors.centerIn: parent; width: 27; height: 27; name: root.pendingPowerAction === "restart" ? "restart" : "power"; color: Theme.accent }
             }
             Text {

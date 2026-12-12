@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Apply personal Labwc input settings without editing the system profile."""
 import configparser
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -64,8 +65,24 @@ def main():
     if sys.argv[1:] == ['prepare']:
         target=config/'fidan/labwc'; target.mkdir(parents=True,exist_ok=True)
         for source in Path('/usr/share/fidan/labwc').iterdir():
-            if source.is_file() and not (target/source.name).exists(): shutil.copyfile(source,target/source.name); (target/source.name).chmod(0o755 if source.name=='autostart' else 0o644)
-        apply_xml(target/'rc.xml',values); print(target)
+            destination = target / source.name
+            if not source.is_file(): continue
+            if not destination.exists():
+                shutil.copyfile(source, destination)
+                destination.chmod(0o755 if source.name == 'autostart' else 0o644)
+            elif (source.name == 'themerc-override' and destination.is_file() and not destination.is_symlink()
+                  and hashlib.sha256(destination.read_bytes()).hexdigest() == '4a3acb78b2c8ad5415c8ff8fa31e20f9bc8ca7083cce72178bbca4b7c1272e06'):
+                shutil.copyfile(source, destination)
+        profile = target / 'rc.xml'
+        tree = ET.parse(profile)
+        rules = tree.getroot().find('windowRules')
+        if rules is None:
+            rules = ET.SubElement(tree.getroot(), 'windowRules')
+        if not any(rule.get('identifier', '').lower() in ('chromium', 'chromium*', '[cc]hromium*')
+                   for rule in rules.findall('windowRule')):
+            ET.SubElement(rules, 'windowRule', {'identifier': '[Cc]hromium*', 'serverDecoration': 'yes'})
+            tree.write(profile, encoding='utf-8', xml_declaration=True)
+        apply_xml(profile,values); print(target)
     elif sys.argv[1:] in (['apply'],['configure']):
         apply_xml(active_directory(config)/'rc.xml',values)
         if sys.argv[1]=='apply': subprocess.run(['labwc','--reconfigure'],timeout=5,check=True)

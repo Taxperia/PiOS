@@ -7,8 +7,8 @@ import QtQuick.Window
 ApplicationWindow {
     id: root
 
-    width: Math.max(minimumWidth, Math.min(940, Screen.width * 0.8))
-    height: Math.max(minimumHeight, Math.min(620, Screen.height * 0.8))
+    width: Math.max(minimumWidth, Math.min(1180, Screen.width * 0.9))
+    height: Math.max(minimumHeight, Math.min(760, Screen.height * 0.86))
     minimumWidth: 860
     minimumHeight: 500
     x: Math.max(78, (Screen.width - width) / 2)
@@ -18,14 +18,19 @@ ApplicationWindow {
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
 
-    readonly property color accent: UiStyle.color("#63DE8A", UiStyle.dark, UiStyle.mode)
-    readonly property color foreground: UiStyle.color("#F2F7F4", UiStyle.dark, UiStyle.mode)
-    readonly property color secondary: UiStyle.color("#9FB2A8", UiStyle.dark, UiStyle.mode)
+    readonly property color accent: UiStyle.dark ? "#AEB8FA" : "#444A9E"
+    readonly property color foreground: UiStyle.dark ? "#F5F4FC" : "#201E2C"
+    readonly property color secondary: UiStyle.dark ? "#B1AEC3" : "#605C72"
     readonly property bool maximized: visibility === Window.Maximized
-    readonly property color panel: UiStyle.color("#17231F", UiStyle.dark, UiStyle.mode)
-    readonly property color line: UiStyle.color("#2B3A35", UiStyle.dark, UiStyle.mode)
+    readonly property color panel: UiStyle.dark ? "#252432" : "#FFFFFF"
+    readonly property color line: UiStyle.dark ? "#424052" : "#DEDCE8"
+    readonly property color canvasColor: UiStyle.dark ? "#171622" : "#F5F4FA"
+    readonly property color railColor: UiStyle.dark ? "#1C1B29" : "#EBE9F4"
     readonly property var app: storeBackend.selectedApp
     readonly property bool detailVisible: !!app.identifier
+    function isLink(source) { return source === "web" || source === "guide" }
+    function sourceName(source) { return source === "web" ? qsTr("Web uygulaması") : source === "guide" ? qsTr("Sunucu yazılımı") : source === "apt" ? "Debian APT" : "Flathub" }
+    function linkAction(source) { return source === "web" ? qsTr("Tarayıcıda aç") : qsTr("Kurulum kılavuzu") }
     property string selectedCategory: "Featured"
     property string removeIdentifier: ""
     property string removeName: ""
@@ -60,8 +65,8 @@ ApplicationWindow {
     component Action: Button {
         id: action; property bool primary:false
         implicitHeight:38; leftPadding:18; rightPadding:18; opacity:enabled?1:0.45
-        contentItem: Label { text:action.text; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter; color:action.primary?"#FFFFFF":root.foreground; font.weight:Font.DemiBold }
-        background: Rectangle { radius:7; color:action.primary?(action.hovered?Qt.lighter(root.accent,1.1):root.accent):(action.hovered?(UiStyle.dark?"#304039":"#E2E2E2"):root.panel); border.width:action.primary?0:1; border.color:root.line }
+        contentItem: Label { text:action.text; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter; color:action.primary && !UiStyle.dark ? "white" : action.primary ? "#18182A" : root.foreground; font.weight:Font.DemiBold; elide:Text.ElideRight }
+        background: Rectangle { radius:9; color:action.primary?(action.hovered?Qt.lighter(root.accent,1.1):root.accent):(action.hovered?root.railColor:root.panel); border.width:action.primary?0:1; border.color:action.visualFocus?root.accent:root.line }
     }
     component AppIcon: Rectangle {
         id: icon; property string iconName; property string appName:""; implicitWidth:56; implicitHeight:56; radius:width*0.23
@@ -118,8 +123,7 @@ ApplicationWindow {
         width: parent ? parent.width : implicitWidth
         height: 36
         radius: 7
-        color: root.selectedCategory === label
-               ? UiStyle.color("#315F46", UiStyle.dark, UiStyle.mode) : (sidebarMouse.containsMouse ? UiStyle.color("#23332D", UiStyle.dark, UiStyle.mode) : "transparent")
+        color: root.selectedCategory === label ? Qt.alpha(root.accent, .22) : sidebarMouse.containsMouse ? root.line : "transparent"
 
         Row {
             anchors.left: parent.left
@@ -131,7 +135,7 @@ ApplicationWindow {
                 width: 18
                 height: 18
                 radius: 5
-                color: root.selectedCategory === sidebarItem.label ? UiStyle.color("#28543D", UiStyle.dark, UiStyle.mode) : UiStyle.color("#1B2924", UiStyle.dark, UiStyle.mode)
+                color: "transparent"
 
                 Image {
                     anchors.centerIn: parent
@@ -145,7 +149,7 @@ ApplicationWindow {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: sidebarItem.label
+                text: sidebarItem.label === "Services" ? qsTr("Ev sunucusu") : root.categoryName(sidebarItem.label)
                 color: root.foreground
                 font.family: "Inter"
                 font.pixelSize: 11
@@ -164,7 +168,7 @@ ApplicationWindow {
 
     background: Rectangle {
         radius: root.maximized ? 0 : 13
-        color: UiStyle.color("#0E1715", UiStyle.dark, UiStyle.mode)
+        color: root.canvasColor
         border.width: root.maximized ? 0 : 1
         border.color: UiStyle.color("#465750", UiStyle.dark, UiStyle.mode)
         clip: true
@@ -176,7 +180,7 @@ ApplicationWindow {
         anchors.right: parent.right
         anchors.top: parent.top
         height: 42
-        color: UiStyle.color("#101A17", UiStyle.dark, UiStyle.mode)
+        color: root.railColor
 
         MouseArea {
             anchors.left: parent.left
@@ -204,7 +208,7 @@ ApplicationWindow {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Software Center")
+                text: qsTr("PiOS Mağaza")
                 color: root.foreground
                 font.family: "Inter"
                 font.pixelSize: 12
@@ -232,9 +236,9 @@ ApplicationWindow {
         spacing: 0
 
         Rectangle {
-            Layout.preferredWidth: 174
+            Layout.preferredWidth: 154
             Layout.fillHeight: true
-            color: UiStyle.color("#111C19", UiStyle.dark, UiStyle.mode)
+            color: root.railColor
 
             ColumnLayout {
                 anchors.fill: parent
@@ -244,7 +248,7 @@ ApplicationWindow {
                 Text {
                     Layout.leftMargin: 9
                     Layout.topMargin: 4
-                    text: qsTr("Discover")
+                    text: qsTr("Kategoriler")
                     color: root.secondary
                     font.family: "Inter"
                     font.pixelSize: 11
@@ -261,6 +265,7 @@ ApplicationWindow {
                     model: [
                         { label: "Featured", iconName: "go-home" },
                         { label: "All Apps", iconName: "view-grid" },
+                        { label: "Services", iconName: "network-server" },
                         { label: "Development", iconName: "applications-development" },
                         { label: "Tools & Makers", iconName: "applications-engineering" },
                         { label: "Education", iconName: "applications-education" },
@@ -317,13 +322,13 @@ ApplicationWindow {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: UiStyle.color("#0B1412", UiStyle.dark, UiStyle.mode)
+            color: root.canvasColor
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                anchors.topMargin: 12
+                anchors.leftMargin: 22
+                anchors.rightMargin: 20
+                anchors.topMargin: 16
                 anchors.bottomMargin: 10
                 spacing: 10
 
@@ -337,7 +342,7 @@ ApplicationWindow {
                     Layout.preferredHeight: 36
                     leftPadding: 36
                     rightPadding: 12
-                    placeholderText: qsTr("Search apps, tools, and more…")
+                    placeholderText: qsTr("Uygulamalarda ara…")
                     placeholderTextColor: UiStyle.color("#71847A", UiStyle.dark, UiStyle.mode)
                     color: root.foreground
                     selectByMouse: true
@@ -347,9 +352,9 @@ ApplicationWindow {
 
                     background: Rectangle {
                         radius: 7
-                        color: UiStyle.color("#17221F", UiStyle.dark, UiStyle.mode)
-                        border.width: searchField.activeFocus ? 1 : 0
-                        border.color: root.accent
+                        color: root.panel
+                        border.width: 1
+                        border.color: searchField.activeFocus ? root.accent : root.line
                     }
 
                     Image {
@@ -366,80 +371,41 @@ ApplicationWindow {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 132
-                    visible: !root.detailVisible && root.selectedCategory !== "Downloads" && root.selectedCategory === "Featured" && searchField.text.length === 0
-                    radius: 11
-                    color: UiStyle.color("#153D2D", UiStyle.dark, UiStyle.mode)
-                    border.width: 1
-                    border.color: UiStyle.color("#2F684D", UiStyle.dark, UiStyle.mode)
+                    Layout.preferredHeight: 155
+                    visible: !root.detailVisible && root.selectedCategory === "Featured" && searchField.text.length === 0
+                    radius: 16
                     clip: true
-
-                    Rectangle {
-                        x: parent.width * 0.64
-                        y: -80
-                        width: 270
-                        height: 270
-                        radius: 135
-                        color: UiStyle.color("#194934", UiStyle.dark, UiStyle.mode)
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: "#322956" }
+                        GradientStop { position: 1; color: "#253B73" }
                     }
-                    Rectangle {
-                        x: parent.width * 0.78
-                        y: -24
-                        width: 180
-                        height: 180
-                        radius: 90
-                        color: UiStyle.color("#20563E", UiStyle.dark, UiStyle.mode)
-                    }
-
-                    Column {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 20
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width * 0.55
-                        spacing: 5
-
-                        Text {
-                            text: qsTr("Tools for a bigger imagination")
-                            color: "white"
-                            font.family: "Inter"
-                            font.pixelSize: 18
-                            font.weight: Font.Bold
+                    RowLayout {
+                        anchors.fill: parent; anchors.margins: 20; spacing: 14
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Label { Layout.fillWidth: true; text: qsTr("Ev sunucunu keşfet"); font.pixelSize: 26; font.weight: Font.Bold; color: "#FFFFFF"; wrapMode: Text.Wrap }
+                            Muted { Layout.fillWidth: true; text: qsTr("Ağını yönet ve servislerini tek yerden izle."); color: "#E1E5FF" }
+                            Action { text: qsTr("Ev sunucusu uygulamaları"); onClicked: root.selectCategory("Services") }
                         }
-                        Text {
-                            width: parent.width
-                            text: qsTr("Apps for coding, making, learning and more on Raspberry Pi.")
-                            color: UiStyle.color("#D2E3DA", UiStyle.dark, UiStyle.mode)
-                            font.family: "Inter"
-                            font.pixelSize: 10
-                            wrapMode: Text.Wrap
-                        }
-                        Rectangle {
-                            width: 102
-                            height: 29
-                            radius: 6
-                            color: browseMouse.containsMouse ? UiStyle.color("#82E9A2", UiStyle.dark, UiStyle.mode) : root.accent
-                            Text {
-                                anchors.centerIn: parent
-                                text: qsTr("Browse Apps")
-                                color: UiStyle.color("#0B2415", UiStyle.dark, UiStyle.mode)
-                                font.family: "Inter"
-                                font.pixelSize: 10
-                                font.weight: Font.DemiBold
-                            }
-                            MouseArea {
-                                id: browseMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.selectCategory("All Apps")
+                        Repeater {
+                            model: [{ name: "Uptime Kuma", id: "io.uptimekuma.guide", icon: "utilities-system-monitor-symbolic" },
+                                    { name: "AdGuard Home", id: "com.adguard.home.guide", icon: "security-high-symbolic" }]
+                            delegate: Button {
+                                id: featured
+                                required property var modelData
+                                Layout.preferredWidth: 104; Layout.preferredHeight: 100
+                                Accessible.name: modelData.name
+                                onClicked: storeBackend.selectApplication(modelData.id)
+                                background: Rectangle { radius: 12; color: featured.hovered ? "#4775AB" : "#2FFFFFFF"; border.color: "#48FFFFFF" }
+                                contentItem: Column {
+                                    spacing: 9
+                                    Image { anchors.horizontalCenter: parent.horizontalCenter; width: 42; height: 42; sourceSize: Qt.size(84, 84); source: "image://theme/" + featured.modelData.icon + "?color=E3E8FF" }
+                                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: featured.modelData.name; color: "white"; font.pixelSize: 11 }
+                                }
                             }
                         }
-                    }
-
-                    PiBoard {
-                        anchors.right: parent.right; anchors.rightMargin: 22
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(170, parent.width * 0.3); height: 100
                     }
                 }
 
@@ -449,16 +415,16 @@ ApplicationWindow {
                     Layout.preferredHeight: 24
 
                     Text {
-                        text: root.selectedCategory === "Featured" ? qsTr("Popular Apps") : root.selectedCategory
+                        text: searchField.text.length ? qsTr("Arama sonuçları") : root.selectedCategory === "Featured" ? qsTr("Uygulamaları keşfet") : root.selectedCategory === "Services" ? qsTr("Ev sunucusu") : root.categoryName(root.selectedCategory)
                         color: root.foreground
                         font.family: "Inter"
-                        font.pixelSize: 13
+                        font.pixelSize: 19
                         font.weight: Font.Bold
                     }
                     Item { Layout.fillWidth: true }
                     Text {
                         visible: root.selectedCategory === "Featured"
-                        text: qsTr("See all  →")
+                        text: qsTr("Tümünü gör  →")
                         color: root.accent
                         font.family: "Inter"
                         font.pixelSize: 10
@@ -501,10 +467,10 @@ ApplicationWindow {
 
                         width: appGrid.cellWidth - 9
                         height: 106
-                        radius: 9
-                        color: cardHover.containsMouse ? UiStyle.color("#25352F", UiStyle.dark, UiStyle.mode) : UiStyle.color("#1A2823", UiStyle.dark, UiStyle.mode)
+                        radius: 13
+                        color: cardHover.containsMouse ? root.railColor : root.panel
                         border.width: 1
-                        border.color: cardHover.containsMouse ? UiStyle.color("#4A685A", UiStyle.dark, UiStyle.mode) : UiStyle.color("#34473F", UiStyle.dark, UiStyle.mode)
+                        border.color: cardHover.containsMouse ? root.accent : root.line
 
                         ToolTip {
                             id: appDetails
@@ -528,7 +494,7 @@ ApplicationWindow {
                                 width: 40
                                 height: 40
                                 radius: 9
-                                color: UiStyle.color("#315F46", UiStyle.dark, UiStyle.mode)
+                                color: root.railColor
 
                                 Image {
                                     id: appIcon
@@ -572,8 +538,8 @@ ApplicationWindow {
                                 }
                                 Text {
                                     width: parent.width
-                                    text: appCard.category + "  •  " + appCard.source.toUpperCase()
-                                    color: UiStyle.color("#709682", UiStyle.dark, UiStyle.mode)
+                                    text: root.sourceName(appCard.source)
+                                    color: root.secondary
                                     elide: Text.ElideRight
                                     font.family: "Inter"
                                     font.pixelSize: 10
@@ -581,7 +547,7 @@ ApplicationWindow {
                             }
                         }
 
-                        Rectangle {
+                        Action {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
@@ -589,28 +555,10 @@ ApplicationWindow {
                             anchors.rightMargin: appCard.installed ? 85 : 11
                             anchors.bottomMargin: 9
                             height: 28
-                            radius: 5
-                            opacity: appCard.installed && !appCard.launchable && root.selectedCategory !== "Updates" ? 0.5 : 1
-                            color: actionMouse.containsMouse ? UiStyle.color("#397D58", UiStyle.dark, UiStyle.mode) : (appCard.installed ? UiStyle.color("#2A3933", UiStyle.dark, UiStyle.mode) : UiStyle.color("#28533E", UiStyle.dark, UiStyle.mode))
-                            border.width: 1
-                            border.color: appCard.installed ? UiStyle.color("#43554C", UiStyle.dark, UiStyle.mode) : UiStyle.color("#347551", UiStyle.dark, UiStyle.mode)
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: appCard.entryBusy ? qsTr("Working…") : root.selectedCategory === "Updates" ? qsTr("Update") : appCard.installed ? qsTr("Open") : qsTr("Install")
-                                color: appCard.entryBusy || appCard.installed ? root.foreground : root.accent
-                                font.family: "Inter"
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                            }
-                            MouseArea {
-                                id: actionMouse
-                                anchors.fill: parent
-                                enabled: !storeBackend.busy && ((!appCard.installed && appCard.compatible) || appCard.launchable || root.selectedCategory === "Updates")
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.selectedCategory === "Updates" ? storeBackend.updateEntry(appCard.index) : appCard.installed ? storeBackend.openEntry(appCard.index) : storeBackend.installOrRemove(appCard.index)
-                            }
+                            primary: !appCard.installed
+                            text: root.isLink(appCard.source) ? root.linkAction(appCard.source) : appCard.entryBusy ? qsTr("İşlem sürüyor…") : root.selectedCategory === "Updates" ? qsTr("Güncelle") : appCard.installed ? qsTr("Aç") : qsTr("Yükle")
+                            enabled: root.isLink(appCard.source) || (root.selectedCategory === "Updates" ? !storeBackend.busy && appCard.updateAvailable : appCard.launchable || (!storeBackend.busy && !appCard.installed && appCard.compatible))
+                            onClicked: root.isLink(appCard.source) ? storeBackend.openEntry(appCard.index) : root.selectedCategory === "Updates" ? storeBackend.updateEntry(appCard.index) : appCard.installed ? storeBackend.openEntry(appCard.index) : storeBackend.installEntry(appCard.index)
                         }
 
                         Rectangle {
@@ -618,7 +566,7 @@ ApplicationWindow {
                             anchors.right: parent.right; anchors.rightMargin: 11; anchors.bottom: parent.bottom; anchors.bottomMargin: 9
                             radius: 5; color: removeMouse.containsMouse ? UiStyle.color("#304039", UiStyle.dark, UiStyle.mode) : UiStyle.color("#2A3933", UiStyle.dark, UiStyle.mode)
                             border.width: 1; border.color: UiStyle.color("#43554C", UiStyle.dark, UiStyle.mode)
-                            Text { anchors.centerIn: parent; text: qsTr("Remove"); color: root.foreground; font.pixelSize: 11 }
+                            Text { anchors.centerIn: parent; text: qsTr("Kaldır"); color: root.foreground; font.pixelSize: 11 }
                             MouseArea { id: removeMouse; anchors.fill: parent; hoverEnabled: true; enabled: !storeBackend.busy; onClicked: { root.removeIdentifier = appCard.identifier; root.removeName = appCard.name; removeDialog.open() } }
                         }
                         MouseArea {
@@ -626,7 +574,7 @@ ApplicationWindow {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            height: 72
+                            anchors.bottom: parent.bottom; anchors.bottomMargin: 38
                             hoverEnabled: true
                             onClicked: storeBackend.selectEntry(appCard.index)
                         }
@@ -635,7 +583,7 @@ ApplicationWindow {
                     Text {
                         anchors.centerIn: parent
                         visible: appGrid.count === 0
-                        text: root.selectedCategory === "Updates" ? qsTr("No catalog updates available") : qsTr("No applications found")
+                        text: root.selectedCategory === "Updates" ? qsTr("Katalogda güncelleme yok") : qsTr("Uygulama bulunamadı")
                         color: root.secondary
                         font.family: "Inter"
                         font.pixelSize: 12
@@ -647,8 +595,7 @@ ApplicationWindow {
             visible:root.selectedCategory==="Downloads" && !root.detailVisible; Layout.fillWidth:true; Layout.fillHeight:true; clip:true; contentWidth:availableWidth
             ColumnLayout {
                 width:downloadsScroll.availableWidth; spacing:15
-                Label { text:qsTr("İndirmeler ve işlemler"); font.pixelSize:24; font.weight:Font.Bold }
-                Muted { Layout.fillWidth:true; text:qsTr("Yüzde o anki paket veya aşamaya aittir. Kaynak ilerleme bildirmediğinde hazırlık göstergesi kullanılır.") }
+                Label { text:qsTr("İndirmeler ve işlemler"); font.pixelSize:29; font.weight:Font.Bold }
                 ProgressCard { Layout.fillWidth:true; visible:storeBackend.operationIdentifier.length>0 }
                 Muted { visible:!storeBackend.operationIdentifier.length; text:qsTr("Henüz bir yükleme veya kaldırma işlemi yok.") }
                 Label { visible:storeBackend.operationOutput.length>0; text:qsTr("İşlem günlüğü"); font.weight:Font.DemiBold }
@@ -662,8 +609,8 @@ ApplicationWindow {
     ProgressCard {
         id: operationPanel
         compact: true
-        visible: storeBackend.operationIdentifier.length > 0
-        anchors.left: parent.left; anchors.leftMargin: 188
+        visible: root.selectedCategory !== "Downloads" && storeBackend.operationIdentifier.length > 0
+        anchors.left: parent.left; anchors.leftMargin: 176
         anchors.right: parent.right; anchors.rightMargin: 14
         anchors.bottom: footer.top; anchors.bottomMargin: 10
         height: implicitHeight
@@ -694,7 +641,7 @@ ApplicationWindow {
                 font.pixelSize: 11
             }
             Text {
-                text: storeBackend.busy ? qsTr("Working…") : qsTr("Refresh")
+                text: storeBackend.busy ? qsTr("İşlem sürüyor…") : qsTr("Yenile")
                 color: storeBackend.busy ? root.secondary : root.accent
                 font.family: "Inter"
                 font.pixelSize: 11
@@ -750,9 +697,9 @@ ApplicationWindow {
                         AppIcon { iconName:root.app.iconName || "application-x-executable"; Layout.preferredWidth:100; Layout.preferredHeight:100 }
                         ColumnLayout { Layout.fillWidth:true; spacing:10
                             Label { objectName:"detail-app-name"; Layout.fillWidth:true; text:root.app.name || ""; font.pixelSize:26; font.weight:Font.Bold; wrapMode:Text.Wrap }
-                            Muted { Layout.fillWidth:true; text:root.categoryName(root.app.category || "")+"  ·  "+(root.app.source==="apt"?"Debian":"Flathub"); font.pixelSize:12 }
+                            Muted { Layout.fillWidth:true; text:root.sourceName(root.app.source); font.pixelSize:12 }
                             RowLayout { spacing:8
-                                Action { objectName:"detail-primary-action"; primary:true; text:root.app.entryBusy?qsTr("İşlem sürüyor…"):root.app.installed?(root.app.launchable?qsTr("Aç"):qsTr("Kurulu")):root.app.compatible?qsTr("Yükle"):qsTr("Bu cihazla uyumlu değil"); enabled:!storeBackend.busy && (root.app.installed?root.app.launchable:root.app.compatible); onClicked:root.app.installed?storeBackend.openSelected():storeBackend.installSelected() }
+                                Action { objectName:"detail-primary-action"; primary:true; text:root.isLink(root.app.source)?root.linkAction(root.app.source):root.app.entryBusy?qsTr("İşlem sürüyor…"):root.app.installed?(root.app.launchable?qsTr("Aç"):qsTr("Kurulu")):root.app.compatible?qsTr("Yükle"):qsTr("Bu cihazla uyumlu değil"); enabled:root.isLink(root.app.source) || root.app.launchable === true || (!storeBackend.busy && !root.app.installed && root.app.compatible === true); onClicked:root.isLink(root.app.source)||root.app.installed?storeBackend.openSelected():storeBackend.installSelected() }
                                 Action { visible:!!root.app.updateAvailable; text:qsTr("Güncelle"); enabled:!storeBackend.busy; onClicked:storeBackend.updateSelected() }
                                 Action { objectName:"detail-remove"; visible:!!root.app.installed; text:qsTr("Kaldır"); enabled:!storeBackend.busy; onClicked:{root.removeIdentifier=root.app.identifier;root.removeName=root.app.name;removeDialog.open()} }
                             }
@@ -760,6 +707,7 @@ ApplicationWindow {
                     }
                 }
                 RowLayout {
+                    visible: !root.isLink(root.app.source)
                     Layout.fillWidth:true; spacing:12
                     Repeater { model:[{label:qsTr("Kaynak"),value:root.app.source==="apt"?"Debian APT":"Flathub"},{label:qsTr("İndirme"),value:root.app.downloadSize || (root.app.loading?qsTr("Alınıyor…"):"—")},{label:qsTr("Disk alanı"),value:root.app.installedSize || "—"},{label:qsTr("Mimari"),value:root.app.architecture || "—"}]
                         Rectangle { required property var modelData; Layout.fillWidth:true; implicitHeight:66; radius:9; color:root.panel; border.color:root.line; Column { anchors.fill:parent; anchors.margins:12; spacing:7; Muted { text:modelData.label; font.pixelSize:10 } Label { width:parent.width; text:modelData.value; elide:Text.ElideRight; font.pixelSize:12 } } }
@@ -768,17 +716,18 @@ ApplicationWindow {
                 Label { text:qsTr("Bu uygulama hakkında"); font.pixelSize:18; font.weight:Font.DemiBold }
                 Label { Layout.fillWidth:true; text:root.app.description || root.app.summary || ""; wrapMode:Text.Wrap; lineHeight:1.35; font.pixelSize:13 }
                 ColumnLayout { Layout.fillWidth:true; spacing:10; Repeater { model:root.app.features || []; RowLayout { required property string modelData; Layout.fillWidth:true; Label { text:"✓"; color:root.accent } Label { Layout.fillWidth:true; text:modelData; wrapMode:Text.Wrap; font.pixelSize:12 } } } }
-                Label { text:qsTr("Paket bilgileri"); font.pixelSize:18; font.weight:Font.DemiBold; Layout.topMargin:5 }
-                Muted { Layout.fillWidth:true; text:root.app.source==="flatpak"?qsTr("Uygulama hesabına kurulur. İlk yüklemede ortak çalışma ortamları için ek indirme ve disk alanı gerekebilir."):qsTr("Debian paket yöneticisiyle sisteme kurulur. Yükleme ve kaldırma yönetici yetkisi gerektirir.") }
+                Label { visible:!root.isLink(root.app.source); text:qsTr("Paket bilgileri"); font.pixelSize:18; font.weight:Font.DemiBold; Layout.topMargin:5 }
+                Muted { visible:!root.isLink(root.app.source); Layout.fillWidth:true; text:root.app.source==="flatpak"?qsTr("Uygulama hesabına kurulur. İlk yüklemede ortak çalışma ortamları için ek indirme ve disk alanı gerekebilir."):qsTr("Debian paket yöneticisiyle sisteme kurulur. Yükleme ve kaldırma yönetici yetkisi gerektirir.") }
                 Muted { visible:!!root.app.error; Layout.fillWidth:true; text:root.app.error || ""; color:UiStyle.dark?"#FFB7AE":"#9F2923" }
                 GridLayout {
+                    visible: !root.isLink(root.app.source)
                     Layout.fillWidth:true; columns:2; columnSpacing:22; rowSpacing:10
                     Muted { text:qsTr("Paket kimliği") } Label { Layout.fillWidth:true; text:root.app.identifier || ""; font.pixelSize:11; wrapMode:Text.WrapAnywhere }
                     Muted { text:qsTr("Sürüm / yayın") } Label { Layout.fillWidth:true; text:root.app.version || root.app.commit || (root.app.loading?qsTr("Alınıyor…"):qsTr("Kaynak belirtmiyor")); font.pixelSize:11 }
                     Muted { visible:!!root.app.branch; text:qsTr("Dağıtım dalı") } Label { visible:!!root.app.branch; text:root.app.branch || ""; font.pixelSize:11 }
                     Muted { visible:!!root.app.license; text:qsTr("Lisans") } Label { visible:!!root.app.license; text:root.app.license || ""; font.pixelSize:11 }
                 }
-                Action { text:qsTr("Kaynak sayfasını aç  ↗"); visible:!!root.app.website; onClicked:storeBackend.openWebsite() }
+                Action { text:qsTr("Kaynak sayfasını aç  ↗"); visible:!!root.app.website && !root.isLink(root.app.source); onClicked:storeBackend.openWebsite() }
                 Item { implicitHeight:8 }
             }
         }

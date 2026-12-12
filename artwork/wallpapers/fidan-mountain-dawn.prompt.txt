@@ -6,3 +6,6 @@ Subject: a small generic green single-board computer resting naturally on a dark
 Composition: 16:9 landscape with calm, dark areas behind the top panel, left dock, and central-left application windows.
 Constraints: no text, no logo, no watermark, no people, no UI elements, no duplicate boards.
 
+PiOS clean default, fidan-mountain-dawn-clean.png — built-in ImageGen edit
+Precise object removal on the attached PiOS desktop wallpaper. The sole edit target is the exposed green single-board computer with metal ports and pins resting on the rock in the bottom-right foreground. Remove the entire device, including its shadow, and plausibly reconstruct the rock texture, patches of moss and warm directional sunrise highlights beneath it. Preserve the supplied 16:9 composition exactly: same position and shape of the mountain ridges, fog, lake and sun, same colors, same lighting, same dark left side suitable for desktop icons, no zoom or crop. Keep the result photorealistic. Add no objects, people, circuitry, symbols, text, or logos. Output a clean landscape desktop wallpaper.
+

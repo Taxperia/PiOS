@@ -70,6 +70,7 @@ public:
     QString phaseText() const { return m_phaseText; }
     int catalogSize() const { return m_entries.size(); }
     Q_INVOKABLE void selectEntry(int row);
+    Q_INVOKABLE void selectApplication(const QString &identifier);
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE void installSelected();
     Q_INVOKABLE void removeSelected();
@@ -79,6 +80,7 @@ public:
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void installOrRemove(int row);
+    Q_INVOKABLE void installEntry(int row);
 
 signals:
     void selectedAppChanged();

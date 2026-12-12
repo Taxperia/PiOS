@@ -20,7 +20,7 @@ try{
         frame.style.width=width+'px';frame.style.height=height+'px';await sleep(100);const r=$('screen').getBoundingClientRect();
         assert(r.x===0&&r.y===0&&Math.abs(r.width-width)<1&&Math.abs(r.height-height)<1,'Stream fills '+width+'×'+height);
     }
-    assert(!$('desktop-tools')&&$('connection-panel').hidden,'Healthy desktop has no browser controls overlay');
+    assert($('desktop-tools').hidden&&$('connection-panel').hidden,'Setup has no desktop session tools overlay');
     frame.style.width='1440px';frame.style.height='900px';
     let count=Number($('screen').dataset.connections);$('screen').dispatchEvent(new Event('test-disconnect'));
     await until(()=>!$('connection-panel').hidden);assert($('done').hidden&&$('boot').hidden,'Recovery never claims setup completion');
@@ -52,9 +52,29 @@ try{
     await signIn();await phase('desktop');assert(true,'Login recovers after cooldown');
     await reset({mode:'desktop'});await phase('login');assert(!$('username-label').hidden&&$('login-user').required,'Installed device requires local username');fill('login-user','maker');await signIn();await phase('desktop');
     assert($('screen').children.length>0,'Regular login also connects RFB');
+    assert(!$('desktop-tools').hidden&&!$('desktop-tools').open&&$('idle-timeout').value==='0','Desktop session tools are collapsed and idle sign-out is off by default');
+    const view=frame.contentWindow,surface=$('screen').firstElementChild;
+    surface.focus();
+    surface.dispatchEvent(new view.KeyboardEvent('keydown',{code:'KeyV',key:'v',ctrlKey:true,bubbles:true,cancelable:true}));
+    const clipboard=new view.DataTransfer();
+    clipboard.setData('text/plain','PiOS · Çağrı, ölçüm');
+    surface.dispatchEvent(new view.ClipboardEvent('paste',{clipboardData:clipboard,bubbles:true,cancelable:true}));
+    assert($('screen').dataset.pasted==='PiOS · Çağrı, ölçüm','Browser sends clipboard text before the remote paste shortcut');
+    $('clipboard-text').value='Pano metni';$('clipboard-send').click();
+    assert($('screen').dataset.clipboard==='Pano metni','Session tools can explicitly send text');
+    const desktopNow=view.Date.now;
+    view.Date.now=()=>desktopNow()+21*60000;
+    await sleep(1100);
+    assert(doc().body.dataset.phase==='desktop','An idle desktop stays signed in by default');
+    view.Date.now=desktopNow;
     await fetch('/__test/reset',{method:'POST',body:JSON.stringify({mode:'desktop'})});$('screen').dispatchEvent(new Event('test-disconnect'));await phase('login');assert(!$('error').hidden,'Expired session returns to sign-in instead of retrying credentials');
     await reset({mode:'desktop',role:'desktop',renewal:false});await phase('desktop');await sleep(700);
     assert((await counters()).keepalives===0&&$('connection-panel').hidden,'Older running gateway remains usable until reboot');
+    $('idle-timeout').value='15';$('idle-timeout').dispatchEvent(new frame.contentWindow.Event('change'));
+    frame.contentWindow.Date.now=()=>desktopNow()+16*60000;
+    await phase('login');
+    assert(true,'Opting in to idle sign-out ends the browser session');
+    frame.contentWindow.localStorage.removeItem('pios-idle-minutes');
     for(const [width,height]of [[390,844],[600,500]]){await reset({},width,height);await phase('login');const r=$('login').getBoundingClientRect();assert(r.left>=0&&r.right<=width+1,'Sign-in fits '+width+'×'+height);}
     results.textContent=lines.join('\n')+'\n\nALL '+lines.length+' CHECKS PASSED';document.title='PASS · PiOS browser checks';
 }catch(error){results.textContent=lines.join('\n')+'\nFAIL '+error.stack;document.title='FAIL · PiOS browser checks';}

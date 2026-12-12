@@ -17,6 +17,8 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationDisplayName(QStringLiteral("PiOS Görev Yöneticisi"));
     QQuickStyle::setStyle(QStringLiteral("Basic"));
     ProcessModel processes;
+    const int search = app.arguments().indexOf(QStringLiteral("--search"));
+    if (search >= 0) processes.setFilter(app.arguments().value(search + 1));
     AppStyle style; QQmlApplicationEngine engine; engine.rootContext()->setContextProperty("UiStyle", &style);
     engine.addImageProvider(QStringLiteral("theme"), new ThemeIconProvider);
     engine.rootContext()->setContextProperty(QStringLiteral("processBackend"), &processes);

@@ -92,7 +92,9 @@ private slots:
         QSettings terminal(ini,QSettings::IniFormat);
         QCOMPARE(terminal.value("colorScheme").toString(),"PiOS-Dark");
         QCOMPARE(terminal.value("fontFamily").toString(),"DejaVu Sans Mono");
-        QCOMPARE(terminal.value("Fidan/ConfigVersion").toInt(),4);
+        QCOMPARE(terminal.value("Fidan/ConfigVersion").toInt(),5);
+        QVERIFY(!terminal.value("AskOnExit", true).toBool());
+        QVERIFY(!terminal.value("highlightCurrentTerminal", true).toBool());
         controller.setThemeMode("light");controller.openTerminal();terminal.sync();
         QCOMPARE(terminal.value("colorScheme").toString(),"PiOS-Light");
         controller.setThemeMode("dark");
@@ -103,11 +105,17 @@ private slots:
         QVERIFY(first.firstBootVisible());
         first.setWelcomeStep(3); first.setDateFormat("iso"); first.setSessionLanguage("tr_TR.UTF-8");
         first.setPanelPosition("bottom"); first.setPanelStyle("compact");
+        first.setPanelOption("height", 62); first.setPanelOption("border", 2);
+        first.setPanelOption("compactTray", true); first.setPanelOption("workspaceMenu", true);
         first.setWelcomeStep(99); first.setDateFormat("bad"); first.setSessionLanguage("en_US.UTF-8\nmalicious");
         first.setPanelPosition("side"); first.setPanelStyle("bad");
         ShellController resumed(false, false);
         QCOMPARE(resumed.welcomeStep(), 3); QCOMPARE(resumed.dateFormat(), "iso");
         QCOMPARE(resumed.sessionLanguage(), "tr_TR.UTF-8"); QCOMPARE(resumed.panelPosition(), "bottom"); QCOMPARE(resumed.panelStyle(), "compact");
+        QCOMPARE(resumed.panelAppearance().value("height").toInt(), 62);
+        QCOMPARE(resumed.panelAppearance().value("border").toInt(), 2);
+        QVERIFY(resumed.panelAppearance().value("compactTray").toBool());
+        QVERIFY(resumed.panelAppearance().value("workspaceMenu").toBool());
         QCOMPARE(resumed.dateText(), QDate::currentDate().toString("yyyy-MM-dd"));
         QVERIFY(resumed.finishWelcome()); QVERIFY(!resumed.firstBootVisible()); QVERIFY(!resumed.lockScreenVisible());
         ShellController completed(false, false); QVERIFY(!completed.firstBootVisible());
@@ -281,9 +289,15 @@ if tool=='pactl':
     elif a==['get-default-source']: print('mic')
     elif a[:2]==['--format=json','list']:
         v={'front-left':{'value':32768},'front-right':{'value':65536}}
-        if a[2]=='sinks': output([dict(name='speaker',description='Speakers',volume=v,mute=False,state='RUNNING',ports={'headphones':{'description':'Headphones','availability':'available'},'unplugged':{'availability':'not available'}},active_port='headphones')])
+        if a[2]=='sinks': output([dict(index=7,name='speaker',description='Speakers',volume=v,mute=False,state='RUNNING',ports={'headphones':{'description':'Headphones','availability':'available'},'unplugged':{'availability':'not available'}},active_port='headphones')])
         elif a[2]=='sources': output([dict(name='mic',description='Microphone',volume=v,mute=True,ports=[]),dict(name='speaker.monitor',volume=v)])
-        else: output([dict(index=42,properties={'application.name':'Music'},volume=v)])
+        else: output([dict(index=42,sink=7,mute=True,properties={'application.name':'Music'},volume=v)])
+    else: action()
+elif tool=='bluetoothctl':
+    if a==['list']: print('Controller AA:BB:CC:DD:EE:FF Fixture Adapter [default]')
+    elif a[:1]==['devices']:
+        if a!=['devices','Connected']: print('Device 11:22:33:AA:BB:CC Fixture Headphones')
+        if a==['devices']: print('Device 44:55:66:AA:BB:CC Fixture Keyboard')
     else: action()
 elif tool=='nmcli':
     if 'CONNECTIVITY' in a: print('full')
@@ -304,7 +318,7 @@ elif tool=='flatpak':
 elif tool=='lsblk': output({'blockdevices':[{'name':'disk','type':'disk','children':[{'name':'secure','type':'crypt','mountpoints':['/'],'fstype':'ext4'}]}]})
 elif tool=='fidan-input': action()
 )PY";
-        for(const auto &name:{"pactl","nmcli","powerprofilesctl","dpkg-query","flatpak","lsblk","fidan-input"}) {
+        for(const auto &name:{"pactl","bluetoothctl","nmcli","powerprofilesctl","dpkg-query","flatpak","lsblk","fidan-input"}) {
             write(tools.filePath(name),fake); QVERIFY(QFile::setPermissions(tools.filePath(name),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner));
         }
         qputenv("PATH",tools.path().toUtf8()+":"+originalPath); qputenv("XDG_DATA_HOME",tools.path().toUtf8());qputenv("XDG_DATA_DIRS",tools.path().toUtf8());
@@ -315,6 +329,10 @@ elif tool=='fidan-input': action()
         QCOMPARE(state.value("outputs").toList()[0].toMap().value("volume").toInt(),75);
         QVERIFY(state.value("outputs").toList()[0].toMap().value("default").toBool());
         QVERIFY(state.value("inputs").toList()[0].toMap().value("muted").toBool());
+        QVERIFY(state.value("streams").toList().first().toMap().value("muted").toBool());
+        QVERIFY(state.value("bluetoothAdapter").toBool());
+        QCOMPARE(state.value("bluetoothDevices").toList().size(), 2);
+        QVERIFY(state.value("bluetoothDevices").toList().first().toMap().value("paired").toBool());
         QCOMPARE(state.value("vpns").toList().size(),1); QCOMPARE(state.value("vpns").toList()[0].toMap().value("name").toString(),QString("Office:VPN"));
         QCOMPARE(state.value("encryption").toString(),QString("encrypted"));
         QCOMPARE(state.value("applications").toList().size(),2);
@@ -330,7 +348,7 @@ elif tool=='fidan-input': action()
             engine.loadData("import QtQuick\nimport QtQuick.Controls\nimport \".\"\nApplicationWindow { width:1060; height:720; visible:true; SettingsContent { objectName:'settings'; anchors.fill:parent } }",QUrl::fromLocalFile(QStringLiteral(FIDAN_SOURCE_DIR "/src/common/qml/test-settings.qml")));
             QVERIFY2(!engine.rootObjects().isEmpty(),qPrintable(warnings.join('\n')));
             auto *window=qobject_cast<QQuickWindow *>(engine.rootObjects().first());auto *settings=window->findChild<QQuickItem *>("settings");QVERIFY(settings);
-            for(const auto &page:{"Sound","Power","Network/VPN","Applications/Installed","Applications/Detail/fixture.desktop","Privacy/Permissions"}) {
+            for(const auto &page:{"Sound","Bluetooth","Power","Network","Network/VPN","Applications/Installed","Applications/Detail/fixture.desktop","Applications/Defaults","Privacy/Permissions","System/region","Storage","About","Display","Personalization/Taskbar"}) {
                 settings->setProperty("selectedCategory",page);QTest::qWait(100);QVERIFY2(warnings.isEmpty(),qPrintable(QString(page)+": "+warnings.join('\n')));
                 if(QString(page)=="Privacy/Permissions") {auto *selector=visual(window->contentItem(),"privacyAppSelector");QVERIFY(selector);QCOMPARE(selector->property("count").toInt(),1);}
             }
@@ -349,6 +367,14 @@ elif tool=='fidan-input': action()
         hub.setAudioMute("source","mic",true);wait();QCOMPARE(invocation(),QJsonArray({"pactl","set-source-mute","mic","1"}));
         hub.setAudioPort("sink","speaker","headphones");wait();QCOMPARE(invocation(),QJsonArray({"pactl","set-sink-port","speaker","headphones"}));
         hub.setApplicationVolume(42,25);wait();QCOMPARE(invocation(),QJsonArray({"pactl","set-sink-input-volume","42","25%"}));
+        hub.setApplicationMute(42, false);wait();QCOMPARE(invocation(),QJsonArray({"pactl","set-sink-input-mute","42","0"}));
+        hub.moveApplicationAudio(42, "speaker");wait();QCOMPARE(invocation(),QJsonArray({"pactl","move-sink-input","42","speaker"}));
+        hub.scanBluetooth();wait();QCOMPARE(invocation(),QJsonArray({"bluetoothctl","--timeout","8","scan","on"}));
+        const auto scan = invocation();
+        hub.manageBluetoothDevice("11:22:33:AA:BB:CC", "pair");
+        QCOMPARE(invocation(), scan);
+        hub.manageBluetoothDevice("44:55:66:AA:BB:CC", "pair");wait();
+        QCOMPARE(invocation(),QJsonArray({"bluetoothctl","--timeout","15","pair","44:55:66:AA:BB:CC"}));
         hub.activateConnection("1234",true);wait();QCOMPARE(invocation(),QJsonArray({"nmcli","--wait","15","connection","up","uuid","1234"}));
         hub.setPowerProfile("power-saver");wait();QCOMPARE(invocation(),QJsonArray({"powerprofilesctl","set","power-saver"}));
         hub.setFlatpakPermission("org.test.App","network",false);wait();QCOMPARE(invocation(),QJsonArray({"flatpak","override","--user","--unshare=network","org.test.App"}));

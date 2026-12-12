@@ -40,7 +40,7 @@ QVariantList devices(const QByteArray &json,const QString &defaultName,bool sour
         if(rawPorts.isArray()) for(const auto &port:rawPorts.toArray()) appendPort(port.toObject().value("name").toString(),port.toObject());
         double percent=0; int count=0; const auto volumes=object.value("volume").toObject();
         for(auto it=volumes.begin();it!=volumes.end();++it) { percent+=it.value().toObject().value("value").toDouble()*100/65536; ++count; }
-        result.append(QVariantMap{{"name",name},{"description",object.value("description").toString(name)},{"default",name==defaultName},{"volume",count?qRound(percent/count):0},{"muted",object.value("mute").toBool()},{"state",object.value("state").toString()},{"ports",ports},{"port",object.value("active_port").toString()}});
+        result.append(QVariantMap{{"name",name},{"index",object.value("index").toInt(-1)},{"description",object.value("description").toString(name)},{"default",name==defaultName},{"volume",count?qRound(percent/count):0},{"muted",object.value("mute").toBool()},{"state",object.value("state").toString()},{"ports",ports},{"port",object.value("active_port").toString()}});
     }
     return result;
 }
@@ -93,7 +93,7 @@ DesktopSettings::DesktopSettings(bool mock,QObject *parent):QObject(parent),m_mo
     connect(&m_action,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this](int code,QProcess::ExitStatus status){ m_timeout.stop(); if(code || status!=QProcess::NormalExit) { m_error=QString::fromUtf8(m_action.readAllStandardError()).trimmed().left(1500); if(m_error.isEmpty()) m_error="Sistem bu değişikliği kabul etmedi."; } refresh(); emit changed(); });
     connect(&m_action,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error){ if(error==QProcess::FailedToStart) { m_timeout.stop(); m_error="Gerekli sistem aracı kurulu değil."; emit changed(); } });
     m_timeout.setSingleShot(true); m_timeout.setInterval(20000); connect(&m_timeout,&QTimer::timeout,this,[this]{m_error="İşlem zaman aşımına uğradı."; m_action.kill();});
-    m_state={{"interfaces",QVariantList()},{"vpns",QVariantList()},{"outputs",QVariantList()},{"inputs",QVariantList()},{"streams",QVariantList()},{"applications",QVariantList()},{"profiles",QStringList()},{"permissions",QVariantMap()},{"cameraPermissions",QVariantMap()}};
+    m_state={{"interfaces",QVariantList()},{"vpns",QVariantList()},{"outputs",QVariantList()},{"inputs",QVariantList()},{"streams",QVariantList()},{"applications",QVariantList()},{"profiles",QStringList()},{"permissions",QVariantMap()},{"cameraPermissions",QVariantMap()},{"bluetoothAdapter",false}};
 }
 DesktopSettings::~DesktopSettings() { disconnect(&m_action,nullptr,this,nullptr); if(busy()) {m_action.kill();m_action.waitForFinished(1000);} m_query.waitForFinished(); }
 void DesktopSettings::refresh() { if(m_mock || busy()) return; if(refreshing()) {m_refreshAgain=true;return;} m_refreshing=true; m_query.setFuture(QtConcurrent::run(&DesktopSettings::collect)); emit changed(); }
@@ -115,10 +115,51 @@ QVariantMap DesktopSettings::collect() {
         if(fields[2]=="vpn" || fields[2]=="wireguard") vpns.append(QVariantMap{{"name",fields[0]},{"uuid",fields[1]},{"type",fields[2]},{"active",!fields[3].isEmpty() && fields[3]!="--"}});
     }
     state["vpns"]=vpns; state["networkManager"]=!command("nmcli",{"-t","-f","RUNNING","general"}).trimmed().isEmpty();
+    const auto adapters = command("bluetoothctl", {"list"}, 1200);
+    state["bluetoothAdapter"] = adapters.startsWith("Controller ");
+    if (state.value("bluetoothAdapter").toBool()) {
+        const QRegularExpression deviceLine(QStringLiteral("^Device ((?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}) (.+)$"));
+        QMap<QString, QVariantMap> bluetooth;
+        for (const QString &filter : {QString(), QStringLiteral("Paired"), QStringLiteral("Connected")}) {
+            QStringList args{QStringLiteral("devices")};
+            if (!filter.isEmpty()) args.append(filter);
+            const auto lines = QString::fromUtf8(command("bluetoothctl", args, 1200)).split('\n', Qt::SkipEmptyParts);
+            for (const auto &line : lines) {
+                const auto match = deviceLine.match(line.trimmed());
+                if (!match.hasMatch()) continue;
+                const auto address = match.captured(1).toUpper();
+                auto &device = bluetooth[address];
+                device["address"] = address;
+                device["name"] = match.captured(2);
+                if (!filter.isEmpty()) device[filter.toLower()] = true;
+            }
+        }
+        QVariantList entries;
+        for (auto device : bluetooth) {
+            if (!device.contains("paired")) device["paired"] = false;
+            if (!device.contains("connected")) device["connected"] = false;
+            entries.append(device);
+        }
+        state["bluetoothDevices"] = entries;
+    }
     const QString sink=QString::fromUtf8(command("pactl",{"get-default-sink"})).trimmed(),source=QString::fromUtf8(command("pactl",{"get-default-source"})).trimmed();
     state["outputs"]=devices(command("pactl",{"--format=json","list","sinks"}),sink,false);
     state["inputs"]=devices(command("pactl",{"--format=json","list","sources"}),source,true);
-    QVariantList streams; for(const auto &value:QJsonDocument::fromJson(command("pactl",{"--format=json","list","sink-inputs"})).array()) { const auto object=value.toObject(); const auto props=object.value("properties").toObject(); const auto volumes=object.value("volume").toObject(); int volume=0,count=0; for(auto it=volumes.begin();it!=volumes.end();++it) {volume+=qRound(it.value().toObject().value("value").toDouble()*100/65536);++count;} streams.append(QVariantMap{{"id",object.value("index").toInt()},{"name",props.value("application.name").toString("Ses akışı")},{"volume",count?volume/count:0}}); } state["streams"]=streams;
+    QVariantList streams;
+    for (const auto &value : QJsonDocument::fromJson(command("pactl", {"--format=json", "list", "sink-inputs"})).array()) {
+        const auto object = value.toObject();
+        if (!object.value("index").isDouble()) continue;
+        const auto props = object.value("properties").toObject();
+        const auto volumes = object.value("volume").toObject();
+        int volume = 0;
+        for (auto it = volumes.begin(); it != volumes.end(); ++it)
+            volume += qRound(it.value().toObject().value("value").toDouble() * 100 / 65536);
+        streams.append(QVariantMap{{"id", object.value("index").toInt()},
+                                   {"name", props.value("application.name").toString("Ses akışı")},
+                                   {"volume", volumes.isEmpty() ? 0 : volume / int(volumes.size())},
+                                   {"muted", object.value("mute").toBool()}, {"sink", object.value("sink").toInt(-1)}});
+    }
+    state["streams"] = streams;
     QStringList profiles; for(const auto &line:QString::fromUtf8(command("powerprofilesctl",{"list"})).split('\n')) { const auto match=QRegularExpression("^\\s*\\*?\\s*(power-saver|balanced|performance):").match(line); if(match.hasMatch()) profiles.append(match.captured(1)); }
     state["profiles"]=profiles; state["profile"]=QString::fromUtf8(command("powerprofilesctl",{"get"})).trimmed();
     QVariantList batteries; for(const auto &supply:QDir("/sys/class/power_supply").entryList(QDir::Dirs|QDir::NoDotAndDotDot)) if(readFile("/sys/class/power_supply/"+supply+"/type")=="Battery") batteries.append(QVariantMap{{"name",supply},{"capacity",readFile("/sys/class/power_supply/"+supply+"/capacity").toInt()},{"status",readFile("/sys/class/power_supply/"+supply+"/status")}}); state["batteries"]=batteries;
@@ -148,6 +189,33 @@ void DesktopSettings::setAudioVolume(const QString &kind,const QString &name,int
 void DesktopSettings::setAudioMute(const QString &kind,const QString &name,bool muted) { if((kind=="sink" || kind=="source") && known(kind=="sink"?"outputs":"inputs","name",name)) action("pactl",{"set-"+kind+"-mute",name,muted?"1":"0"}); }
 void DesktopSettings::setAudioPort(const QString &kind,const QString &name,const QString &port) { if(kind!="sink" && kind!="source") return; for(const auto &entry:m_state.value(kind=="sink"?"outputs":"inputs").toList()) if(entry.toMap().value("name")==name) for(const auto &p:entry.toMap().value("ports").toList()) if(p.toMap().value("name")==port && p.toMap().value("available").toBool()) {action("pactl",{"set-"+kind+"-port",name,port});return;} }
 void DesktopSettings::setApplicationVolume(int id,int value) { if(value>=0 && value<=100 && known("streams","id",id)) action("pactl",{"set-sink-input-volume",QString::number(id),QString::number(value)+"%"}); }
+void DesktopSettings::setApplicationMute(int id, bool muted)
+{
+    if (known("streams", "id", id))
+        action("pactl", {"set-sink-input-mute", QString::number(id), muted ? "1" : "0"});
+}
+void DesktopSettings::moveApplicationAudio(int id, const QString &output)
+{
+    if (known("streams", "id", id) && known("outputs", "name", output))
+        action("pactl", {"move-sink-input", QString::number(id), output});
+}
+void DesktopSettings::scanBluetooth()
+{
+    if (m_state.value("bluetoothAdapter").toBool())
+        action("bluetoothctl", {"--timeout", "8", "scan", "on"});
+}
+void DesktopSettings::manageBluetoothDevice(const QString &address, const QString &operation)
+{
+    if (!known("bluetoothDevices", "address", address)) return;
+    if (operation == "pair") {
+        for (const auto &entry : m_state.value("bluetoothDevices").toList())
+            if (entry.toMap().value("address") == address && entry.toMap().value("paired").toBool()) return;
+        // Bluetooth authentication uses the system's registered pairing agent.
+        action("bluetoothctl", {"--timeout", "15", "pair", address});
+    } else if (operation == "connect" || operation == "disconnect" || operation == "remove") {
+        action("bluetoothctl", {"--timeout", "15", operation, address});
+    }
+}
 void DesktopSettings::activateConnection(const QString &uuid,bool active) { if(known("vpns","uuid",uuid)) action("nmcli",{"--wait","15","connection",active?"up":"down","uuid",uuid}); }
 QVariantMap DesktopSettings::input() const { QSettings settings(configPath(),QSettings::IniFormat); return {{"pointerSpeed",settings.value("pointerSpeed",0)},{"naturalScroll",settings.value("naturalScroll",false)},{"leftHanded",settings.value("leftHanded",false)},{"tap",settings.value("tap",true)},{"repeatRate",settings.value("repeatRate",25)},{"repeatDelay",settings.value("repeatDelay",600)}}; }
 void DesktopSettings::setInput(const QString &key,const QVariant &value) {

@@ -61,7 +61,7 @@ class LauncherUiTest final : public QObject {
         QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
         QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly)); QCOMPARE(file.write(bytes), qint64(bytes.size()));
     }
-    void load(int width = 1280, int height = 720, double scale = 1, bool dark = true) {
+    void load(int width = 1280, int height = 720, double scale = 1, bool dark = true, bool includePanel = false) {
         warnings.clear();
         applications = std::make_unique<AppModel>();
         controller = std::make_unique<ShellController>(true, true);
@@ -81,8 +81,16 @@ class LauncherUiTest final : public QObject {
         context->setContextProperty("CaptureWidth", width);
         context->setContextProperty("CaptureHeight", height);
         context->setContextProperty("CaptureScale", scale);
+        context->setContextProperty("IncludePanel", includePanel);
+        context->setContextProperty("DesktopServices", QVariantMap{{"batteryAvailable", false}});
+        context->setContextProperty("SystemMonitor", QVariantMap{{"cpuUsage", 0}, {"memoryUsage", 0}});
+        context->setContextProperty("SettingsData", QVariant::fromValue(engine->evaluate(
+            "({ networks: [], networkBusy: false, actionBusy: false, networkError: '', refreshNetwork: function() {} })")));
         const QString source = qEnvironmentVariable("FIDAN_LAUNCHER_QML", QString(FIDAN_SOURCE_DIR) + "/src/shell/qml/components/AppLauncher.qml");
         context->setContextProperty("LauncherSource", QUrl::fromLocalFile(source));
+        const QString components = QString(FIDAN_SOURCE_DIR) + "/src/shell/qml/components/";
+        context->setContextProperty("PanelSource", QUrl::fromLocalFile(components + "TopBar.qml"));
+        context->setContextProperty("FlyoutSource", QUrl::fromLocalFile(components + "PanelFlyout.qml"));
         context->setContextProperty("Wallpaper", QUrl::fromLocalFile(QString(FIDAN_SOURCE_DIR) + "/artwork/wallpapers/fidan-mountain-dawn-4k.png"));
         engine->loadData(R"QML(import QtQuick
 Window {
@@ -94,17 +102,64 @@ Window {
         objectName: "launcherLoader"; anchors.centerIn: parent; source: LauncherSource
         onLoaded: item.scale = Qt.binding(function() { return Math.min(CaptureScale, (captureWindow.width - 40) / item.implicitWidth, (captureWindow.height - 100) / item.implicitHeight) })
     }
+    Loader { active: IncludePanel; source: PanelSource; width: parent.width; height: 50 }
+    Loader {
+        objectName: "panelFlyoutLoader"
+        active: IncludePanel
+        visible: Controller.panelFlyout.length > 0
+        source: FlyoutSource
+        anchors.right: parent.right
+        y: 58
+    }
 })QML");
         QVERIFY2(!engine->rootObjects().isEmpty(), qPrintable(warnings.join('\n')));
         window = qobject_cast<QQuickWindow *>(engine->rootObjects().first()); QVERIFY(window);
         auto *loader = window->findChild<QObject *>("launcherLoader"); QVERIFY(loader);
         menu = qvariant_cast<QQuickItem *>(loader->property("item"));
         QVERIFY2(menu, qPrintable(warnings.join('\n')));
-        controller->setLauncherVisible(true);
+        controller->setLauncherVisible(!includePanel);
         window->requestActivate(); QTest::qWait(200);
     }
 #endif
 private slots:
+    void panelButtonsOpenSeparateFlyouts() {
+        load(1280, 720, 1, true, true);
+        auto *launcher = visual(window->contentItem(), "panelLauncher"); QVERIFY(launcher);
+        controller->setPanelLauncherVisible(false); QVERIFY(!launcher->isVisible());
+        controller->setPanelLauncherVisible(true); QVERIFY(launcher->isVisible());
+        controller->setPanelLauncherVisible(false);
+        controller->setPanelTaskIcons(true);
+        controller->togglePanelPin("org.fidan.Files.desktop");
+        QCOMPARE(controller->panelPins(), QStringList{"org.fidan.Files.desktop"});
+        ShellController sameProfile(true, true);
+        QVERIFY(sameProfile.panelTaskIcons());
+        QCOMPARE(sameProfile.panelPins(), controller->panelPins());
+        controller->togglePanelPin("org.fidan.Files.desktop");
+        controller->setPanelTaskIcons(false);
+
+        click("panelWifi"); QCOMPARE(controller->panelFlyout(), "wifi");
+        QVERIFY(!controller->quickSettingsVisible());
+        click("panelBluetooth"); QCOMPARE(controller->panelFlyout(), "bluetooth");
+        click("panelClock"); QCOMPARE(controller->panelFlyout(), "clock");
+        auto *flyout = window->findChild<QObject *>("panelFlyoutLoader"); QVERIFY(flyout);
+        QTRY_VERIFY(flyout->property("height").toReal() > 300);
+        click("panelQuickSettings"); QVERIFY(controller->panelFlyout().isEmpty());
+        QVERIFY(controller->quickSettingsVisible());
+    }
+
+    void powerMenuOpensBesideItsButton() {
+        load();
+        auto *button = visual(menu, "launcher-power"); QVERIFY(button);
+        auto *popup = menu->findChild<QObject *>("launcherPowerMenu"); QVERIFY(popup);
+        click("launcher-power");
+        QTRY_VERIFY(popup->property("opened").toBool());
+        QVERIFY(popup->property("x").toReal() >= button->mapToItem(menu, QPointF(button->width(), 0)).x());
+        QCOMPARE(popup->property("count").toInt(), 6);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!popup->property("opened").toBool());
+        QVERIFY(controller->launcherVisible());
+    }
+
     void initTestCase() {
         QVERIFY(home.isValid());
         QTest::failOnWarning(QRegularExpression(".*(Binding loop|ReferenceError|TypeError).*"));
