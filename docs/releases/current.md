@@ -1,16 +1,13 @@
-PiOS 0.1.0-alpha.9 fixes Files and Videos, and refreshes icons and colors.
+PiOS 0.1.0-alpha.10 fixes updates, desktop clicks, icons, the terminal and archives.
 
 ## Değişiklikler
 
-- **Dosyalar** artık açılıyor. Pi'de kurulu olmayan, kullanılmayan bir Qt modülü yüzünden pencere hiç açılmıyordu.
-- Kenar çubuğundaki **Videolar (VLC)** ve **Chromium** artık açılıyor. Bunlar imajda olmayan `gtk-launch` programına bağlıydı.
-- Uygulama simgeleri renkli, gerçek uygulama simgeleriyle değiştirildi. Kenar çubuğu da artık bu simgeleri gösteriyor.
-- Yeşil tema kaldırıldı: yalnızca nötr **Koyu** ve **Açık** tema var. Yeşil tema kullananlar Koyu'ya geçer; eski yeşil vurgu rengi maviye döner.
-- Başlat menüsü masaüstüne tıklayınca kapanıyor.
-- Ayarlar'da sayfaların arkasındaki duvar kâğıdı kaldırıldı.
-- Terminal, temaya uyan yeni PiOS renk şemalarını kullanıyor.
-- Chromium varsayılan tarayıcı, VLC varsayılan video ve müzik oynatıcı oldu.
-- Web'den erişimde masaüstü artık bulanık değil: 1920×1080, %100 ölçek, en yüksek görüntü kalitesi.
+- **Güncellemeler:** alpha 8'deki bozuk `fidan-artwork` paketi yarıda kalmış kurulumlara yol açıyordu. Artık içi okunamayan bir paket imzalanmıyor; güncelleyici her paketi kurmadan önce denetliyor ve yarıda kalmış bir güncellemeyi kendisi onarıyor.
+- **Masaüstü:** Sağ tık menüsü ve sürükleyerek seçme yeniden çalışıyor. Başlat menüsü masaüstüne tıklayınca kapanmaya devam ediyor.
+- **Simgeler:** Bluetooth, Wi-Fi, ses, güç, yeniden başlat, kilit, bildirim ve diğer sistem simgeleri Papirus simgeleriyle değişti; klasörler de Papirus klasörleri oldu.
+- **Terminal:** PiOS koyu/açık renk şeması ve yazı tipi mevcut terminal ayarlarına da uygulanıyor.
+- **Web'den erişim:** Masaüstü tarayıcı penceresinin boyutuna uyuyor; kenar boşluğu ve küçültmeden kaynaklanan bulanıklık yok.
+- **Arşivler:** Zip, 7z, rar ve tar dosyaları LXQt Archiver ile açılıyor. Dosyalar'da sağ tık menüsüne **Buraya çıkar** eklendi.
 
 ## Güncelleme
 

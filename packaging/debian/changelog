@@ -1,3 +1,14 @@
+fidan-desktop (0.1.0~alpha10-1) unstable; urgency=medium
+
+  * Never sign corrupt packages; recover devices left half-updated by alpha 8.
+  * Restore desktop right-click and selection.
+  * Use Papirus symbolic icons for all system glyphs and folders.
+  * Apply the PiOS terminal theme to existing profiles.
+  * Size the browser desktop to the browser window.
+  * Ship an archive manager and add Extract here to Files.
+
+ -- Project Fidan Maintainers <maintainers@project-fidan.invalid>  Sat, 12 Dec 2026 18:00:00 +0300
+
 fidan-desktop (0.1.0~alpha9-1) unstable; urgency=medium
 
   * Fix Files not opening: drop an unused QtCore import.
