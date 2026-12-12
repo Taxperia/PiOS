@@ -1,3 +1,12 @@
+fidan-desktop (0.1.0~alpha13-1) unstable; urgency=medium
+
+  * Add desktop Trash, saved icon placement, and taskbar customization.
+  * Refresh desktop panels, Settings, the Store, and app window controls.
+  * Add browser clipboard text and optional idle sign-out.
+  * Improve audio routing, Bluetooth controls, and PiProtect storage scans.
+
+ -- Project Fidan Maintainers <maintainers@project-fidan.invalid>  Sat, 12 Dec 2026 23:03:27 +0300
+
 fidan-desktop (0.1.0~alpha12-1) unstable; urgency=medium
 
   * Serialize icon theme lookups: asynchronous images called the icon
