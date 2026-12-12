@@ -1,3 +1,11 @@
+fidan-desktop (0.1.0~alpha11-1) unstable; urgency=medium
+
+  * Fix a crash in the icon provider when many theme icons load at once.
+  * Fix PiProtect controls: its backend was shadowed by the window type.
+  * Includes the alpha 10 changes, whose release build did not complete.
+
+ -- Project Fidan Maintainers <maintainers@project-fidan.invalid>  Sat, 12 Dec 2026 19:00:00 +0300
+
 fidan-desktop (0.1.0~alpha10-1) unstable; urgency=medium
 
   * Never sign corrupt packages; recover devices left half-updated by alpha 8.

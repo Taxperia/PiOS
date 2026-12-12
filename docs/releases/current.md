@@ -1,6 +1,11 @@
-PiOS 0.1.0-alpha.10 fixes updates, desktop clicks, icons, the terminal and archives.
+PiOS 0.1.0-alpha.11 fixes updates, desktop clicks, icons, the terminal, archives and PiProtect.
+
+alpha 10'un yayın derlemesi testlerde durduğu için yayınlanmadı; bütün değişiklikleri bu sürümde.
 
 ## Değişiklikler
+
+- **PiProtect:** Düğmeler ve listeler çalışmıyordu; arayüz verilere bağlanamıyordu. Düzeltildi.
+- **Kararlılık:** Çok sayıda simge aynı anda yüklenirken masaüstünün çökmesine yol açabilen bir hata giderildi.
 
 - **Güncellemeler:** alpha 8'deki bozuk `fidan-artwork` paketi yarıda kalmış kurulumlara yol açıyordu. Artık içi okunamayan bir paket imzalanmıyor; güncelleyici her paketi kurmadan önce denetliyor ve yarıda kalmış bir güncellemeyi kendisi onarıyor.
 - **Masaüstü:** Sağ tık menüsü ve sürükleyerek seçme yeniden çalışıyor. Başlat menüsü masaüstüne tıklayınca kapanmaya devam ediyor.
