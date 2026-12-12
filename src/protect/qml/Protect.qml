@@ -28,29 +28,29 @@ ApplicationWindow {
     property int threshold: 100
     property var selectedCleanup: ({})
 
-    readonly property real memoryUsed: Protect.memoryTotal - Protect.memoryAvailable
-    readonly property real memoryPercent: Protect.memoryTotal > 0 ? 100 * memoryUsed / Protect.memoryTotal : 0
-    readonly property real diskPercent: Protect.diskTotal > 0 ? 100 * (Protect.diskTotal - Protect.diskFree) / Protect.diskTotal : 0
+    readonly property real memoryUsed: ProtectBackend.memoryTotal - ProtectBackend.memoryAvailable
+    readonly property real memoryPercent: ProtectBackend.memoryTotal > 0 ? 100 * memoryUsed / ProtectBackend.memoryTotal : 0
+    readonly property real diskPercent: ProtectBackend.diskTotal > 0 ? 100 * (ProtectBackend.diskTotal - ProtectBackend.diskFree) / ProtectBackend.diskTotal : 0
 
-    function size(bytes) { return Protect.formatSize(bytes) }
+    function size(bytes) { return ProtectBackend.formatSize(bytes) }
     function stateColor(state) { return state === "ok" ? accent : state === "warn" ? warn : state === "bad" ? bad : blue }
     function stateSymbol(state) { return state === "ok" ? "✓" : state === "warn" ? "!" : state === "bad" ? "×" : "i" }
     function toggleMaximized() { if (maximized) showNormal(); else showMaximized() }
     function cleanupTotal() {
         let total = 0
-        for (const item of Protect.cleanupItems) if (selectedCleanup[item.key] && item.size > 0) total += item.size
+        for (const item of ProtectBackend.cleanupItems) if (selectedCleanup[item.key] && item.size > 0) total += item.size
         return total
     }
-    function selectedKeys() { return Protect.cleanupItems.filter(item => selectedCleanup[item.key]).map(item => item.key) }
+    function selectedKeys() { return ProtectBackend.cleanupItems.filter(item => selectedCleanup[item.key]).map(item => item.key) }
     function resetSelection() {
         const selection = {}
-        for (const item of Protect.cleanupItems) selection[item.key] = item.selected
+        for (const item of ProtectBackend.cleanupItems) selection[item.key] = item.selected
         selectedCleanup = selection
     }
-    function quickCare() { page = "storage"; Protect.analyzeCleanup() }
+    function quickCare() { page = "storage"; ProtectBackend.analyzeCleanup() }
 
-    Component.onCompleted: { Protect.checkProtection(); Protect.analyzeCleanup() }
-    Connections { target: Protect; function onCleanupChanged() { root.resetSelection() } }
+    Component.onCompleted: { ProtectBackend.checkProtection(); ProtectBackend.analyzeCleanup() }
+    Connections { target: ProtectBackend; function onCleanupChanged() { root.resetSelection() } }
 
     component Label: Text { color: root.ink; font.family: "Inter"; font.pixelSize: 12; elide: Text.ElideRight }
     component Icon: Image {
@@ -175,7 +175,7 @@ ApplicationWindow {
         Column {
             x: 22; width: parent.width - 42; anchors.bottom: parent.bottom; anchors.bottomMargin: 22; spacing: 6
             Label { text: qsTr("Koruma puanı"); font.pixelSize: 10; color: root.muted }
-            Label { text: Protect.protectionScore < 0 ? "—" : Protect.protectionScore + "/100"; font.pixelSize: 20; font.weight: Font.Bold; color: Protect.protectionScore >= 80 ? root.accent : root.warn }
+            Label { text: ProtectBackend.protectionScore < 0 ? "—" : ProtectBackend.protectionScore + "/100"; font.pixelSize: 20; font.weight: Font.Bold; color: ProtectBackend.protectionScore >= 80 ? root.accent : root.warn }
             Label { text: "PiOS"; font.pixelSize: 15; font.weight: Font.Bold; color: root.accent }
         }
     }
@@ -210,12 +210,12 @@ ApplicationWindow {
 
         Rectangle {
             Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 8
-            visible: Protect.errorText.length > 0 || Protect.statusText.length > 0
-            color: Protect.errorText.length ? (UiStyle.dark ? "#3a2427" : "#fff0f1") : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, .10)
+            visible: ProtectBackend.errorText.length > 0 || ProtectBackend.statusText.length > 0
+            color: ProtectBackend.errorText.length ? (UiStyle.dark ? "#3a2427" : "#fff0f1") : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, .10)
             Label {
                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; verticalAlignment: Text.AlignVCenter
-                text: Protect.errorText.length ? Protect.errorText : Protect.statusText
-                color: Protect.errorText.length ? root.bad : root.ink; font.pixelSize: 11
+                text: ProtectBackend.errorText.length ? ProtectBackend.errorText : ProtectBackend.statusText
+                color: ProtectBackend.errorText.length ? root.bad : root.ink; font.pixelSize: 11
             }
         }
 
@@ -233,10 +233,10 @@ ApplicationWindow {
                         Repeater {
                             model: [
                                 {key: "memory", title: qsTr("Bellek"), value: root.memoryPercent, center: Math.round(root.memoryPercent) + "%",
-                                 caption: root.size(root.memoryUsed) + " / " + root.size(Protect.memoryTotal)},
+                                 caption: root.size(root.memoryUsed) + " / " + root.size(ProtectBackend.memoryTotal)},
                                 {key: "storage", title: qsTr("Depolama"), value: root.diskPercent, center: Math.round(root.diskPercent) + "%",
-                                 caption: root.size(Protect.diskFree) + qsTr(" boş")},
-                                {key: "protection", title: qsTr("Koruma"), value: Math.max(0, Protect.protectionScore), center: Protect.protectionScore < 0 ? "…" : String(Protect.protectionScore),
+                                 caption: root.size(ProtectBackend.diskFree) + qsTr(" boş")},
+                                {key: "protection", title: qsTr("Koruma"), value: Math.max(0, ProtectBackend.protectionScore), center: ProtectBackend.protectionScore < 0 ? "…" : String(ProtectBackend.protectionScore),
                                  caption: qsTr("puan")}
                             ]
                             Card {
@@ -246,7 +246,7 @@ ApplicationWindow {
                                 Ring {
                                     anchors.horizontalCenter: parent.horizontalCenter; y: 44
                                     value: summary.modelData.value; centerText: summary.modelData.center; caption: summary.modelData.caption
-                                    tint: summary.modelData.key === "protection" ? (Protect.protectionScore >= 80 ? root.accent : root.warn)
+                                    tint: summary.modelData.key === "protection" ? (ProtectBackend.protectionScore >= 80 ? root.accent : root.warn)
                                           : summary.modelData.value > 85 ? root.bad : summary.modelData.value > 70 ? root.warn : root.accent
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.page = summary.modelData.key }
@@ -259,7 +259,7 @@ ApplicationWindow {
                         Column {
                             id: overviewChecks; x: 18; y: 48; width: parent.width - 36; spacing: 8
                             Repeater {
-                                model: Protect.protectionChecks.filter(item => item.state === "warn" || item.state === "bad")
+                                model: ProtectBackend.protectionChecks.filter(item => item.state === "warn" || item.state === "bad")
                                 Row {
                                     required property var modelData
                                     spacing: 10; width: overviewChecks.width
@@ -268,11 +268,11 @@ ApplicationWindow {
                                 }
                             }
                             Label {
-                                visible: Protect.protectionChecks.length > 0 && !Protect.protectionChecks.some(item => item.state === "warn" || item.state === "bad")
+                                visible: ProtectBackend.protectionChecks.length > 0 && !ProtectBackend.protectionChecks.some(item => item.state === "warn" || item.state === "bad")
                                 text: qsTr("Her şey yolunda görünüyor. Düzenli bakım için ayda bir Hızlı bakım çalıştırabilirsin.")
                                 color: root.muted
                             }
-                            Label { visible: Protect.checkingProtection; text: qsTr("Denetleniyor…"); color: root.muted }
+                            Label { visible: ProtectBackend.checkingProtection; text: qsTr("Denetleniyor…"); color: root.muted }
                         }
                     }
                     Card {
@@ -282,7 +282,7 @@ ApplicationWindow {
                             ColumnLayout {
                                 spacing: 3
                                 Label { text: qsTr("Temizlenebilir alan"); font.pixelSize: 13; font.weight: Font.DemiBold }
-                                Label { text: Protect.analyzing ? qsTr("Hesaplanıyor…") : qsTr("Seçili ögelerde yaklaşık %1").arg(root.size(root.cleanupTotal())); color: root.muted; font.pixelSize: 11 }
+                                Label { text: ProtectBackend.analyzing ? qsTr("Hesaplanıyor…") : qsTr("Seçili ögelerde yaklaşık %1").arg(root.size(root.cleanupTotal())); color: root.muted; font.pixelSize: 11 }
                             }
                             Item { Layout.fillWidth: true }
                             Action { text: qsTr("Ayrıntılar"); onClicked: root.page = "storage" }
@@ -303,9 +303,9 @@ ApplicationWindow {
                         Column {
                             x: 150; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 168; spacing: 7
                             Label { text: qsTr("Kullanılan: %1").arg(root.size(root.memoryUsed)) }
-                            Label { text: qsTr("Kullanılabilir: %1").arg(root.size(Protect.memoryAvailable)) }
-                            Label { text: qsTr("Önbellek: %1 (gerektiğinde otomatik boşalır)").arg(root.size(Protect.memoryCached)); color: root.muted; width: parent.width }
-                            Label { text: qsTr("Takas: %1 / %2").arg(root.size(Protect.swapUsed)).arg(root.size(Protect.swapTotal)); color: root.muted }
+                            Label { text: qsTr("Kullanılabilir: %1").arg(root.size(ProtectBackend.memoryAvailable)) }
+                            Label { text: qsTr("Önbellek: %1 (gerektiğinde otomatik boşalır)").arg(root.size(ProtectBackend.memoryCached)); color: root.muted; width: parent.width }
+                            Label { text: qsTr("Takas: %1 / %2").arg(root.size(ProtectBackend.swapUsed)).arg(root.size(ProtectBackend.swapTotal)); color: root.muted }
                         }
                     }
                     Card {
@@ -319,8 +319,8 @@ ApplicationWindow {
                             }
                             Row {
                                 spacing: 8
-                                Action { text: qsTr("Önbelleği boşalt"); onClicked: Protect.dropCaches() }
-                                Action { text: qsTr("Görev Yöneticisi"); onClicked: Protect.openTool("taskmanager") }
+                                Action { text: qsTr("Önbelleği boşalt"); onClicked: ProtectBackend.dropCaches() }
+                                Action { text: qsTr("Görev Yöneticisi"); onClicked: ProtectBackend.openTool("taskmanager") }
                             }
                         }
                     }
@@ -330,7 +330,7 @@ ApplicationWindow {
                     Label { x: 18; y: 14; text: qsTr("En çok bellek kullanan programların"); font.pixelSize: 14; font.weight: Font.DemiBold }
                     ListView {
                         anchors.fill: parent; anchors.topMargin: 46; anchors.margins: 10; clip: true; spacing: 2
-                        model: Protect.memoryProcesses
+                        model: ProtectBackend.memoryProcesses
                         delegate: Rectangle {
                             required property var modelData
                             width: ListView.view.width; height: 44; radius: 8
@@ -338,13 +338,13 @@ ApplicationWindow {
                             MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                             Label { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 220; text: modelData.name; font.weight: Font.Medium }
                             Bar { x: 240; anchors.verticalCenter: parent.verticalCenter; width: Math.max(60, parent.width - 520)
-                                  value: Protect.memoryTotal > 0 ? 100 * modelData.rss / Protect.memoryTotal : 0; tint: root.blue }
+                                  value: ProtectBackend.memoryTotal > 0 ? 100 * modelData.rss / ProtectBackend.memoryTotal : 0; tint: root.blue }
                             Label { anchors.right: endButton.left; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: 90; horizontalAlignment: Text.AlignRight; text: root.size(modelData.rss) }
                             Action {
                                 id: endButton; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                                 width: 110; danger: !modelData.protected; enabled: !modelData.protected
                                 text: modelData.protected ? qsTr("Sistem") : qsTr("Kapat")
-                                onClicked: Protect.endProcess(modelData.pid)
+                                onClicked: ProtectBackend.endProcess(modelData.pid)
                             }
                         }
                     }
@@ -360,19 +360,19 @@ ApplicationWindow {
                         anchors.fill: parent; anchors.margins: 18; spacing: 16
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 6
-                            Label { text: qsTr("Ev klasörü diski: %1 boş / %2").arg(root.size(Protect.diskFree)).arg(root.size(Protect.diskTotal)); font.weight: Font.Medium }
+                            Label { text: qsTr("Ev klasörü diski: %1 boş / %2").arg(root.size(ProtectBackend.diskFree)).arg(root.size(ProtectBackend.diskTotal)); font.weight: Font.Medium }
                             Bar { Layout.fillWidth: true; value: root.diskPercent; tint: root.diskPercent > 90 ? root.bad : root.diskPercent > 75 ? root.warn : root.accent }
                         }
                         Label { text: qsTr("Seçili: %1").arg(root.size(root.cleanupTotal())); font.pixelSize: 14; font.weight: Font.DemiBold; color: root.accent }
-                        Action { text: qsTr("Yeniden hesapla"); enabled: !Protect.analyzing && !Protect.cleaning; onClicked: Protect.analyzeCleanup() }
-                        Action { primary: true; text: Protect.cleaning ? qsTr("Temizleniyor…") : qsTr("Temizle"); enabled: !Protect.analyzing && !Protect.cleaning && root.selectedKeys().length > 0; onClicked: Protect.clean(root.selectedKeys()) }
+                        Action { text: qsTr("Yeniden hesapla"); enabled: !ProtectBackend.analyzing && !ProtectBackend.cleaning; onClicked: ProtectBackend.analyzeCleanup() }
+                        Action { primary: true; text: ProtectBackend.cleaning ? qsTr("Temizleniyor…") : qsTr("Temizle"); enabled: !ProtectBackend.analyzing && !ProtectBackend.cleaning && root.selectedKeys().length > 0; onClicked: ProtectBackend.clean(root.selectedKeys()) }
                     }
                 }
                 Card {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     ListView {
                         anchors.fill: parent; anchors.margins: 10; clip: true; spacing: 4
-                        model: Protect.cleanupItems
+                        model: ProtectBackend.cleanupItems
                         delegate: Rectangle {
                             id: cleanRow; required property var modelData
                             width: ListView.view.width; height: 62; radius: 9
@@ -396,7 +396,7 @@ ApplicationWindow {
                             }
                             Label {
                                 anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                                text: Protect.analyzing ? "…" : root.size(cleanRow.modelData.size); font.pixelSize: 14; font.weight: Font.DemiBold
+                                text: ProtectBackend.analyzing ? "…" : root.size(cleanRow.modelData.size); font.pixelSize: 14; font.weight: Font.DemiBold
                             }
                         }
                     }
@@ -421,25 +421,25 @@ ApplicationWindow {
                             }
                         }
                         Item { Layout.fillWidth: true }
-                        Label { visible: Protect.scanningLargeFiles; text: qsTr("%1 dosya incelendi").arg(Protect.scannedFiles); color: root.muted }
+                        Label { visible: ProtectBackend.scanningLargeFiles; text: qsTr("%1 dosya incelendi").arg(ProtectBackend.scannedFiles); color: root.muted }
                         Action {
-                            primary: !Protect.scanningLargeFiles
-                            text: Protect.scanningLargeFiles ? qsTr("Durdur") : qsTr("Tara")
-                            onClicked: Protect.scanningLargeFiles ? Protect.cancelLargeFileScan() : Protect.scanLargeFiles(root.threshold)
+                            primary: !ProtectBackend.scanningLargeFiles
+                            text: ProtectBackend.scanningLargeFiles ? qsTr("Durdur") : qsTr("Tara")
+                            onClicked: ProtectBackend.scanningLargeFiles ? ProtectBackend.cancelLargeFileScan() : ProtectBackend.scanLargeFiles(root.threshold)
                         }
                     }
                 }
                 Card {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     Label {
-                        anchors.centerIn: parent; visible: Protect.largeFiles.length === 0
-                        text: Protect.scanningLargeFiles ? qsTr("Taranıyor…") : qsTr("Büyük dosyaları bulmak için Tara'ya bas.")
+                        anchors.centerIn: parent; visible: ProtectBackend.largeFiles.length === 0
+                        text: ProtectBackend.scanningLargeFiles ? qsTr("Taranıyor…") : qsTr("Büyük dosyaları bulmak için Tara'ya bas.")
                         color: root.muted
                     }
                     ListView {
                         id: largeList
                         anchors.fill: parent; anchors.margins: 10; clip: true; spacing: 2
-                        model: Protect.largeFiles
+                        model: ProtectBackend.largeFiles
                         ScrollBar.vertical: ScrollBar {}
                         delegate: Rectangle {
                             id: fileRow; required property var modelData
@@ -462,7 +462,7 @@ ApplicationWindow {
                             Label { anchors.right: actions.left; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; text: root.size(fileRow.modelData.size); font.weight: Font.DemiBold }
                             Row {
                                 id: actions; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                                Action { text: qsTr("Klasörü aç"); onClicked: Protect.revealFile(fileRow.modelData.path) }
+                                Action { text: qsTr("Klasörü aç"); onClicked: ProtectBackend.revealFile(fileRow.modelData.path) }
                                 Action { danger: true; text: qsTr("Çöpe taşı"); onClicked: { confirmTrash.path = fileRow.modelData.path; confirmTrash.name = fileRow.modelData.name; confirmTrash.open() } }
                             }
                         }
@@ -476,14 +476,14 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Label { text: qsTr("PiOS; güvenilmeyen başlatıcıları çalıştırmaz, çekirdek sertleştirmesi uygular ve uygulamaları imzalı kaynaklardan kurar."); color: root.muted; font.pixelSize: 11; Layout.fillWidth: true; wrapMode: Text.WordWrap }
-                    Action { text: Protect.checkingProtection ? qsTr("Denetleniyor…") : qsTr("Yeniden denetle"); enabled: !Protect.checkingProtection; onClicked: Protect.checkProtection() }
+                    Action { text: ProtectBackend.checkingProtection ? qsTr("Denetleniyor…") : qsTr("Yeniden denetle"); enabled: !ProtectBackend.checkingProtection; onClicked: ProtectBackend.checkProtection() }
                 }
                 ScrollView {
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentWidth: availableWidth
                     Column {
                         width: parent.width; spacing: 10
                         Repeater {
-                            model: Protect.protectionChecks
+                            model: ProtectBackend.protectionChecks
                             Card {
                                 id: checkCard; required property var modelData
                                 property bool expanded: false
@@ -500,7 +500,7 @@ ApplicationWindow {
                                     Action {
                                         visible: checkCard.modelData.action.length > 0 && checkCard.modelData.state !== "ok"
                                         text: ({store: qsTr("Mağaza"), settings: qsTr("Ayarlar"), flatseal: qsTr("İzinleri düzenle")})[checkCard.modelData.action] || ""
-                                        onClicked: Protect.openTool(checkCard.modelData.action)
+                                        onClicked: ProtectBackend.openTool(checkCard.modelData.action)
                                     }
                                 }
                                 Column {
@@ -531,7 +531,7 @@ ApplicationWindow {
                         Row {
                             anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
                             Action { text: qsTr("Koruma durumunu gör"); primary: true; onClicked: root.page = "protection" }
-                            Action { text: qsTr("Mağaza"); onClicked: Protect.openTool("store") }
+                            Action { text: qsTr("Mağaza"); onClicked: ProtectBackend.openTool("store") }
                         }
                     }
                 }
@@ -550,7 +550,7 @@ ApplicationWindow {
         contentItem: Label { text: qsTr("%1 Çöp Kutusu'na taşınacak. Çöp Kutusu boşaltılana kadar geri alınabilir.").arg(confirmTrash.name); wrapMode: Text.WordWrap; color: root.muted }
         footer: Row {
             padding: 14; spacing: 8; layoutDirection: Qt.RightToLeft
-            Action { danger: true; text: qsTr("Çöpe taşı"); onClicked: { Protect.trashFile(confirmTrash.path); confirmTrash.close() } }
+            Action { danger: true; text: qsTr("Çöpe taşı"); onClicked: { ProtectBackend.trashFile(confirmTrash.path); confirmTrash.close() } }
             Action { text: qsTr("Vazgeç"); onClicked: confirmTrash.close() }
         }
     }

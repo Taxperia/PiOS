@@ -22,7 +22,7 @@ int main(int argc, char *argv[])
     AppStyle style;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("UiStyle"), &style);
-    engine.rootContext()->setContextProperty(QStringLiteral("Protect"), &protect);
+    engine.rootContext()->setContextProperty(QStringLiteral("ProtectBackend"), &protect);
     QString page = QStringLiteral("overview");
     for (const QString &candidate : {QStringLiteral("memory"), QStringLiteral("storage"), QStringLiteral("large"), QStringLiteral("protection")})
         if (app.arguments().contains(QStringLiteral("--") + candidate)) page = candidate;

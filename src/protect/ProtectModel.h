@@ -52,7 +52,8 @@ public:
     bool scanningLargeFiles() const { return m_largeScan.isRunning(); }
     int scannedFiles() const { return m_scannedFiles.load(); }
     QVariantList protectionChecks() const { return m_checks; }
-    bool checkingProtection() const { return m_protection.isRunning(); }
+    // True until the results are stored, not just until the worker returns.
+    bool checkingProtection() const { return m_checkingProtection; }
     int protectionScore() const;
     QString statusText() const { return m_status; }
     QString errorText() const { return m_error; }
@@ -96,6 +97,7 @@ private:
     qint64 m_diskTotal = 0, m_diskFree = 0;
     QVariantList m_processes, m_cleanupItems, m_largeFiles, m_checks;
     QFutureWatcher<QVariantList> m_analysis, m_largeScan, m_protection;
+    bool m_checkingProtection = false;
     QFutureWatcher<bool> m_userClean;
     QProcess m_privileged, m_flatpak;
     QTimer m_scanTick;

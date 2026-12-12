@@ -56,16 +56,24 @@ private slots:
     void interfaceLoads() {
         QQuickStyle::setStyle("Basic");
         ProtectModel model; AppStyle style; QQmlApplicationEngine engine;
+        // Any QML warning means a binding or handler is broken, as when the
+        // backend name was shadowed by the Protect type itself.
+        QStringList warnings;
+        connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) { for (const auto &e : errors) warnings << e.toString(); });
         engine.rootContext()->setContextProperty("UiStyle", &style);
-        engine.rootContext()->setContextProperty("Protect", &model);
+        engine.rootContext()->setContextProperty("ProtectBackend", &model);
         engine.rootContext()->setContextProperty("InitialPage", QStringLiteral("overview"));
         engine.addImageProvider("theme", new ThemeIconProvider);
+        // Loading the file puts its own directory, and so the Protect type, in
+        // scope, as the module does in fidan-protect.
         engine.load(QUrl::fromLocalFile(QStringLiteral(FIDAN_SOURCE_DIR "/src/protect/qml/Protect.qml")));
         QCOMPARE(engine.rootObjects().size(), 1);
         for (const char *page : {"memory", "storage", "large", "protection", "antivirus"}) {
             QVERIFY(engine.rootObjects().first()->setProperty("page", QString::fromLatin1(page)));
             QTest::qWait(50);
         }
+        QTRY_VERIFY_WITH_TIMEOUT(!model.checkingProtection(), 20000);
+        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
     }
 };
 

@@ -106,6 +106,7 @@ ProtectModel::ProtectModel(QObject *parent)
     });
     connect(&m_protection, &QFutureWatcher<QVariantList>::finished, this, [this] {
         m_checks = m_protection.result();
+        m_checkingProtection = false;
         emit protectionChanged(); emit busyChanged();
         setStatus(tr("Koruma denetimi tamamlandı."));
     });
@@ -485,7 +486,9 @@ bool ProtectModel::revealFile(const QString &path)
 
 void ProtectModel::checkProtection()
 {
-    if (m_protection.isRunning()) return;
+    if (m_checkingProtection) return;
+    m_checkingProtection = true;
+    emit busyChanged();
     setStatus(tr("Koruma durumu denetleniyor…"));
     m_protection.setFuture(QtConcurrent::run([] {
         QVariantList checks;

@@ -29,7 +29,10 @@ QPixmap ThemeIconProvider::requestPixmap(const QString &id, QSize *size, const Q
     const bool dark = id.contains(QStringLiteral("theme=dark")) || (!id.contains(QStringLiteral("theme=light"))
         && QSettings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
             + QStringLiteral("/fidan/shell.conf"), QSettings::IniFormat).value(QStringLiteral("appearance/darkTheme"), true).toBool());
-    QIcon::setThemeName(dark ? QStringLiteral("Papirus-Dark") : QStringLiteral("Papirus"));
+    // Changing the theme name drops Qt's icon theme cache. Doing it on every
+    // request crashed in QIcon::fromTheme while icons were being looked up.
+    const QString theme = dark ? QStringLiteral("Papirus-Dark") : QStringLiteral("Papirus");
+    if (QIcon::themeName() != theme) QIcon::setThemeName(theme);
     QIcon icon = lookupDesktopIcon(id.section(QLatin1Char('?'), 0, 0));
     if (icon.isNull()) icon = lookupDesktopIcon(iconName);
     if (icon.isNull()) icon = lookupDesktopIcon(QStringLiteral("application-x-executable"));
