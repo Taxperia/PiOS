@@ -3,6 +3,8 @@
 #include "IconLookup.h"
 
 #include <QIcon>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QPainter>
 #include <QUrl>
 #include <QFileInfo>
@@ -25,6 +27,11 @@ ThemeIconProvider::ThemeIconProvider()
 
 QPixmap ThemeIconProvider::requestPixmap(const QString &id, QSize *size, const QSize &requestedSize)
 {
+    // Asynchronous Images call this from the pixmap reader thread while the GUI
+    // thread may be in here too. Qt's icon theme loader is not thread-safe, so
+    // concurrent QIcon::fromTheme calls crashed. Serialize every lookup.
+    static QMutex lookupMutex;
+    const QMutexLocker lock(&lookupMutex);
     const QString iconName = QUrl::fromPercentEncoding(id.section(QLatin1Char('?'), 0, 0).toUtf8());
     const bool dark = id.contains(QStringLiteral("theme=dark")) || (!id.contains(QStringLiteral("theme=light"))
         && QSettings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
