@@ -1,3 +1,12 @@
+fidan-desktop (0.1.0~alpha14-1) unstable; urgency=medium
+
+  * Show cached Wi-Fi results when scanning would require authorization.
+  * Anchor taskbar menus and fix duplicate Chromium window controls.
+  * Improve browser desktop rendering and redesign the Store.
+  * Install and launch Uptime Kuma through rootless Podman.
+
+ -- Project Fidan Maintainers <maintainers@project-fidan.invalid>  Tue, 15 Dec 2026 19:06:07 +03:00
+
 fidan-desktop (0.1.0~alpha13-1) unstable; urgency=medium
 
   * Add desktop Trash, saved icon placement, and taskbar customization.

@@ -1,14 +1,11 @@
-PiOS 0.1.0-alpha.13 masaüstünü, görev çubuğunu, Ayarlar’ı ve Mağaza’yı yeniliyor.
+PiOS 0.1.0-alpha.14, masaüstü menülerini ve tarayıcı görüntüsünü iyileştiriyor. Uptime Kuma artık Mağaza’dan kurulabiliyor.
 
 ## Değişiklikler
 
-- **Masaüstü** — Dosyaları sağ tık menüsünden veya Delete tuşuyla Çöp Kutusu’na taşıyabilir ve masaüstü simgelerini sürükleyerek yerleştirebilirsiniz. Sürüm, yeni PiOS logosunu ve Raspberry Pi kartı kaldırılmış varsayılan duvar kâğıdını içerir.
-- **Görev çubuğu** — Panelin konumu, yüksekliği, kenarlığı ve uygulamaların adla veya simgeyle gösterilmesi ayarlanabilir. Sistem tepsisi ve çalışma alanları tek düğmeden açılabilir. Uygulamaların görev menüsünde sabitleme ve pencere kapatma işlemleri var.
-- **Hızlı ayarlar** — Wi-Fi, Bluetooth ve tarih için ayrı menüler açılıyor. Başlat menüsünden oturum ve güç seçeneklerine ulaşılabiliyor. Sol kenar çubuğu büyütülmüş ve tam ekran pencerelerde gizleniyor.
-- **Ayarlar** — Ekran, dil ve bölge, ağ, Bluetooth, ses, güç, depolama ve varsayılan uygulama sayfaları düzenlendi. Ses karıştırıcısı uygulama başına çıkış seçimini ve sessize almayı destekliyor.
-- **Mağaza** — Katalog ve uygulama ayrıntıları yenilendi. Uptime Kuma ve AdGuard Home için kurulum kılavuzları, WhatsApp için web bağlantısı eklendi.
-- **Uygulamalar** — QTerminal’in renkleri, pencere kontrolleri ve kaydırma çubuğu yenilendi. Hesap makinesinin geçmiş bölümü kaldırıldı. PiProtect’te büyük dosya taraması düzeltildi.
-- **Tarayıcıdan erişim** — Bilgisayardan PiOS’a metin yapıştırılabilir. Boşta kalınca oturum kapatma varsayılan olarak kapalıdır ve Oturum araçlarından etkinleştirilebilir.
+- **Wi-Fi** — Anahtar küçültüldü. Ağların sinyal gücü çubuklarla gösteriliyor. Yeni tarama yönetici parolası gerektiriyorsa panel mevcut ağ listesini açıyor.
+- **Chromium ve görev çubuğu** — Chromium’daki fazladan pencere başlığı kaldırıldı. Görev çubuğundaki sağ tık menüsü küçüldü ve ilgili uygulamanın yanında açılıyor. Başlat’ın güç menüsü simgeli ve daha kompakt.
+- **Tarayıcıdan erişim** — Yüksek görüntü kalitesi varsayılan. Masaüstü tarayıcıya sığdığında görüntü özgün çözünürlüğünde çiziliyor. Sığdırma ve düşük veri modları Oturum araçlarından seçilebiliyor.
+- **Mağaza** — Katalog yeni sekmeler, kategori seçimi ve uygulama kartlarıyla düzenlendi. Uptime Kuma için **Yükle**, Podman ile uygulamayı indirip başlatır. **Aç**, kurulumu yerel tarayıcıda açar. Uygulama kaldırıldığında verileri korunur.
 
 ## Güncelleme
 
