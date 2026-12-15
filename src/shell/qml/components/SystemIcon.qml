@@ -6,6 +6,7 @@ Item {
     property string name: "apps"
     property color color: "white"
     property real strokeWidth: 1.8
+    property int wifiBars: 3
 
     implicitWidth: 22
     implicitHeight: 22
@@ -17,7 +18,7 @@ Item {
         "bluetooth": "bluetooth-active", "chip": "cpu", "board": "cpu", "clipboard": "edit-paste",
         "code": "applications-development", "display": "video-display", "monitor": "video-display",
         "education": "applications-education", "file": "text-x-generic", "folder": "folder",
-        "new-folder": "folder-new", "globe": "web-browser", "home": "go-home", "lock": "system-lock-screen",
+        "new-folder": "folder-new", "globe": "web-browser", "home": "go-home", "lock": "system-lock-screen", "logout": "system-log-out",
         "media": "applications-multimedia", "media-play": "media-playback-start", "play": "media-playback-start",
         "pause": "media-playback-pause", "next": "media-skip-forward", "previous": "media-skip-backward",
         "menu": "open-menu", "microphone": "audio-input-microphone",
@@ -85,11 +86,16 @@ Item {
                 roundedRect(ctx, 3, 6, 12, 12, 2, false)
                 line(ctx, [[9, 3], [21, 3], [21, 14], [18, 14]])
             } else if (root.name === "wifi-panel" || root.name === "wifi-panel-off") {
-                for (const radius of [13, 9, 5]) {
+                for (const [index, radius] of [5, 9, 13].entries()) {
+                    ctx.globalAlpha = index < root.wifiBars ? 1 : 0.27
                     ctx.beginPath(); ctx.arc(12, 18, radius, 1.24 * Math.PI, 1.76 * Math.PI); ctx.stroke()
                 }
+                ctx.globalAlpha = 1
                 ctx.beginPath(); ctx.arc(12, 18, 1.35, 0, Math.PI * 2); ctx.fill()
                 if (root.name === "wifi-panel-off") line(ctx, [[4, 3], [20, 19]])
+            } else if (root.name === "close") {
+                line(ctx, [[6, 6], [18, 18]])
+                line(ctx, [[18, 6], [6, 18]])
             } else if (root.name === "sliders" || root.name === "power-profile") {
                 const vertical = root.name === "power-profile"
                 if (vertical) { ctx.translate(24, 0); ctx.rotate(Math.PI / 2) }
@@ -251,6 +257,7 @@ Item {
             function onNameChanged() { canvas.requestPaint() }
             function onColorChanged() { canvas.requestPaint() }
             function onStrokeWidthChanged() { canvas.requestPaint() }
+            function onWifiBarsChanged() { canvas.requestPaint() }
         }
     }
 }

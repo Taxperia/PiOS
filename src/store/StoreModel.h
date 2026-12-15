@@ -73,6 +73,7 @@ public:
     Q_INVOKABLE void selectApplication(const QString &identifier);
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE void installSelected();
+    Q_INVOKABLE bool isInstalled(const QString &identifier) const;
     Q_INVOKABLE void removeSelected();
     Q_INVOKABLE void updateSelected();
     Q_INVOKABLE bool openSelected();
@@ -122,7 +123,7 @@ private:
     void setStatus(const QString &message);
     int selectedSourceRow() const;
     bool compatible(const Entry &entry) const;
-    void beginOperation(int sourceRow, bool removing, bool updating = false);
+    void beginOperation(int sourceRow, bool removing, bool updating = false, bool opening = false);
     bool openApplication(int sourceRow);
     void queryDetails();
 
@@ -142,11 +143,13 @@ private:
     QProcess m_process;
     int m_activeSourceRow = -1;
     bool m_removing = false;
+    bool m_opening = false;
     bool m_configuringRemote = false;
     int m_progress = -1;
     QString m_lastIdentifier;
     bool m_lastRemoving = false;
     bool m_lastUpdating = false;
+    bool m_lastOpening = false;
     QFutureWatcher<QSet<QString>> m_refresh;
     bool m_refreshing = false;
     QString m_selectedIdentifier;

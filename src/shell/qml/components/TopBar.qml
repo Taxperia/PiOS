@@ -81,7 +81,10 @@ GlassPanel {
                     onClicked: mouse => {
                         if (mouse.button === Qt.RightButton) {
                             Notifications.historyVisible = false
-                            Controller.openTaskMenu(task.modelData)
+                            const center = task.mapToItem(root, task.width / 2, 0).x
+                            Controller.openTaskMenu(Object.assign({}, task.modelData, {
+                                anchor: Math.max(0, Math.min(1, center / root.width))
+                            }))
                         } else if (task.modelData.id) {
                             if (!LayerShell.activateWindow(task.modelData.id)) Controller.focusRunningApp(task.modelData.appId)
                         } else if (task.modelData.desktopId) Applications.launchDesktopId(task.modelData.desktopId)
@@ -95,7 +98,7 @@ GlassPanel {
                     HoverHandler { id: closeHover }
                     onClicked: LayerShell.closeWindow(task.modelData.id)
                 }
-                ToolTip.visible: taskMouse.containsMouse && !closeHover.hovered
+                ToolTip.visible: taskMouse.containsMouse && !closeHover.hovered && Controller.panelFlyout !== "task"
                 ToolTip.delay: 650
                 ToolTip.text: task.modelData.title || task.modelData.name
             }

@@ -52,6 +52,10 @@ try{
     await signIn();await phase('desktop');assert(true,'Login recovers after cooldown');
     await reset({mode:'desktop'});await phase('login');assert(!$('username-label').hidden&&$('login-user').required,'Installed device requires local username');fill('login-user','maker');await signIn();await phase('desktop');
     assert($('screen').children.length>0,'Regular login also connects RFB');
+    assert($('screen').dataset.quality==='9'&&$('screen').dataset.scaled==='false','Desktop opens with maximum quality and no local interpolation');
+    $('desktop-render').value='fit';$('desktop-render').dispatchEvent(new frame.contentWindow.Event('change'));
+    assert($('screen').dataset.scaled==='true','Fit mode can be enabled during a session');
+    $('desktop-render').value='sharp';$('desktop-render').dispatchEvent(new frame.contentWindow.Event('change'));
     assert(!$('desktop-tools').hidden&&!$('desktop-tools').open&&$('idle-timeout').value==='0','Desktop session tools are collapsed and idle sign-out is off by default');
     const view=frame.contentWindow,surface=$('screen').firstElementChild;
     surface.focus();

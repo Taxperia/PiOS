@@ -10,16 +10,32 @@ Window {
     height: Math.round(content.height * popupScale)
     color: "transparent"
     flags: Qt.FramelessWindowHint
+    property bool configured: false
+
+    function positionFlyout() {
+        if (!configured) return
+        if (Controller.panelFlyout === "task")
+            LayerShell.positionTaskFlyout(window, Controller.panelPosition, Controller.panelTask.anchor ?? 0.5,
+                Math.round(Theme.panelHeight * Controller.interfaceScale))
+        else
+            LayerShell.positionPanelFlyout(window, Controller.panelPosition)
+    }
 
     Component.onCompleted: {
         LayerShell.configure(window, "panel-flyout")
-        LayerShell.positionPanelFlyout(window, Controller.panelPosition)
+        configured = true
+        positionFlyout()
         visible = !Controller.previewMode && Controller.panelFlyout.length > 0
     }
+    onWidthChanged: positionFlyout()
     Connections {
         target: Controller
-        function onPanelFlyoutChanged() { window.visible = !Controller.previewMode && Controller.panelFlyout.length > 0 }
-        function onPreferencesChanged() { LayerShell.positionPanelFlyout(window, Controller.panelPosition) }
+        function onPanelFlyoutChanged() {
+            window.positionFlyout()
+            window.visible = !Controller.previewMode && Controller.panelFlyout.length > 0
+        }
+        function onPanelTaskChanged() { window.positionFlyout() }
+        function onPreferencesChanged() { window.positionFlyout() }
     }
     Item {
         id: content

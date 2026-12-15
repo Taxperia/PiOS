@@ -22,14 +22,18 @@ ApplicationWindow {
     readonly property color foreground: UiStyle.dark ? "#F5F4FC" : "#201E2C"
     readonly property color secondary: UiStyle.dark ? "#B1AEC3" : "#605C72"
     readonly property bool maximized: visibility === Window.Maximized
-    readonly property color panel: UiStyle.dark ? "#252432" : "#FFFFFF"
-    readonly property color line: UiStyle.dark ? "#424052" : "#DEDCE8"
-    readonly property color canvasColor: UiStyle.dark ? "#171622" : "#F5F4FA"
-    readonly property color railColor: UiStyle.dark ? "#1C1B29" : "#EBE9F4"
+    readonly property color panel: UiStyle.dark ? "#222634" : "#FFFFFF"
+    readonly property color line: UiStyle.dark ? "#343a4c" : "#d9dfed"
+    readonly property color canvasColor: UiStyle.dark ? "#151822" : "#f3f5fb"
+    readonly property color railColor: UiStyle.dark ? "#191d29" : "#e9eef9"
     readonly property var app: storeBackend.selectedApp
     readonly property bool detailVisible: !!app.identifier
+    readonly property bool kumaInstalled: {
+        const operationActive = storeBackend.busy
+        return storeBackend.isInstalled("io.uptimekuma")
+    }
     function isLink(source) { return source === "web" || source === "guide" }
-    function sourceName(source) { return source === "web" ? qsTr("Web uygulaması") : source === "guide" ? qsTr("Sunucu yazılımı") : source === "apt" ? "Debian APT" : "Flathub" }
+    function sourceName(source) { return source === "container" ? "Podman" : source === "web" ? qsTr("Web uygulaması") : source === "guide" ? qsTr("Sunucu yazılımı") : source === "apt" ? "Debian APT" : "Flathub" }
     function linkAction(source) { return source === "web" ? qsTr("Tarayıcıda aç") : qsTr("Kurulum kılavuzu") }
     property string selectedCategory: "Featured"
     property string removeIdentifier: ""
@@ -41,7 +45,7 @@ ApplicationWindow {
     onClosing: function(close) { if (storeBackend.busy) { close.accepted = false; waitDialog.open() } }
 
 
-    function categoryName(value) { return ({Featured:qsTr("Keşfet"),"All Apps":qsTr("Tüm uygulamalar"),Internet:qsTr("İnternet"),Office:qsTr("Üretkenlik"),Graphics:qsTr("Tasarım"),Multimedia:qsTr("Müzik ve video"),Development:qsTr("Geliştirici araçları"),Games:qsTr("Oyunlar"),Security:qsTr("Güvenlik"),System:qsTr("Sistem"),Education:qsTr("Eğitim"),"Tools & Makers":qsTr("Araçlar ve donanım"),Installed:qsTr("Kitaplığım"),Updates:qsTr("Güncellemeler"),Downloads:qsTr("İndirmeler")})[value] || value }
+    function categoryName(value) { return ({Featured:qsTr("Keşfet"),"All Apps":qsTr("Uygulamalar"),Services:qsTr("Sunucular"),Internet:qsTr("İnternet"),Office:qsTr("Üretkenlik"),Graphics:qsTr("Tasarım"),Multimedia:qsTr("Müzik ve video"),Development:qsTr("Geliştirici araçları"),Games:qsTr("Oyunlar"),Security:qsTr("Güvenlik"),System:qsTr("Sistem"),Education:qsTr("Eğitim"),"Tools & Makers":qsTr("Araçlar ve donanım"),Installed:qsTr("Kitaplığım"),Updates:qsTr("Güncellemeler"),Downloads:qsTr("İndirmeler")})[value] || value }
     function toggleMaximized() {
         if (maximized)
             showNormal()
@@ -111,58 +115,6 @@ ApplicationWindow {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: control.invoked()
-        }
-    }
-
-    component SidebarItem: Rectangle {
-        id: sidebarItem
-        required property string label
-        required property string iconName
-
-        implicitWidth: 150
-        width: parent ? parent.width : implicitWidth
-        height: 36
-        radius: 7
-        color: root.selectedCategory === label ? Qt.alpha(root.accent, .22) : sidebarMouse.containsMouse ? root.line : "transparent"
-
-        Row {
-            anchors.left: parent.left
-            anchors.leftMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 9
-
-            Rectangle {
-                width: 18
-                height: 18
-                radius: 5
-                color: "transparent"
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 14
-                    height: 14
-                    source: "image://theme/" + encodeURIComponent(sidebarItem.iconName) + (UiStyle.dark ? "?theme=dark" : "?theme=light")
-                    sourceSize: Qt.size(18, 18)
-                    fillMode: Image.PreserveAspectFit
-                }
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: sidebarItem.label === "Services" ? qsTr("Ev sunucusu") : root.categoryName(sidebarItem.label)
-                color: root.foreground
-                font.family: "Inter"
-                font.pixelSize: 11
-                font.weight: root.selectedCategory === sidebarItem.label ? Font.DemiBold : Font.Normal
-            }
-        }
-
-        MouseArea {
-            id: sidebarMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.selectCategory(sidebarItem.label)
         }
     }
 
@@ -236,90 +188,6 @@ ApplicationWindow {
         spacing: 0
 
         Rectangle {
-            Layout.preferredWidth: 154
-            Layout.fillHeight: true
-            color: root.railColor
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 10
-                spacing: 6
-
-                Text {
-                    Layout.leftMargin: 9
-                    Layout.topMargin: 4
-                    text: qsTr("Kategoriler")
-                    color: root.secondary
-                    font.family: "Inter"
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                }
-
-                ListView {
-                    id: categoryList
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    ScrollBar.vertical: ScrollBar { }
-                    spacing: 3
-                    model: [
-                        { label: "Featured", iconName: "go-home" },
-                        { label: "All Apps", iconName: "view-grid" },
-                        { label: "Services", iconName: "network-server" },
-                        { label: "Development", iconName: "applications-development" },
-                        { label: "Tools & Makers", iconName: "applications-engineering" },
-                        { label: "Education", iconName: "applications-education" },
-                        { label: "Multimedia", iconName: "applications-multimedia" },
-                        { label: "System", iconName: "preferences-system" },
-                        { label: "Internet", iconName: "applications-internet" },
-                        { label: "Office", iconName: "applications-office" },
-                        { label: "Graphics", iconName: "applications-graphics" },
-                        { label: "Games", iconName: "applications-games" },
-                        { label: "Security", iconName: "security-high" }
-                    ]
-                    delegate: SidebarItem {
-                        required property var modelData
-                        label: modelData.label
-                        iconName: modelData.iconName
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    Layout.topMargin: 5
-                    Layout.bottomMargin: 5
-                    color: UiStyle.color("#2B3A35", UiStyle.dark, UiStyle.mode)
-                }
-
-                SidebarItem {
-                    Layout.fillWidth: true
-                    label: "Installed"
-                    iconName: "folder-download"
-                }
-
-                SidebarItem { Layout.fillWidth: true; label: "Updates"; iconName: "system-software-update" }
-
-                SidebarItem { Layout.fillWidth: true; label: "Downloads"; iconName: "folder-downloads" }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.margins: 8
-                    spacing: 7
-
-                    Rectangle { width: 7; height: 7; radius: 4; color: root.accent }
-                    Text {
-                        Layout.fillWidth: true
-                        text: qsTr("APT · Flatpak")
-                        color: root.secondary
-                        font.family: "Inter"
-                        font.pixelSize: 11
-                    }
-                }
-            }
-        }
-
-        Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             color: root.canvasColor
@@ -331,6 +199,23 @@ ApplicationWindow {
                 anchors.topMargin: 16
                 anchors.bottomMargin: 10
                 spacing: 10
+
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 7
+                    Repeater {
+                        model: ["Featured", "All Apps", "Services", "Installed", "Updates", "Downloads"]
+                        Action {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 125
+                            Layout.minimumWidth: 0
+                            text: root.categoryName(modelData)
+                            primary: !root.detailVisible && root.selectedCategory === modelData
+                            Accessible.selected: primary
+                            onClicked: { searchField.clear(); root.selectCategory(modelData) }
+                        }
+                    }
+                }
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -367,44 +252,71 @@ ApplicationWindow {
                         sourceSize: Qt.size(18, 18)
                     }
                 }
+                    ComboBox {
+                        id: filterCategory
+                        visible: !root.detailVisible && root.selectedCategory !== "Downloads"
+                        Layout.preferredWidth: 175; implicitHeight: 36
+                        property var keys: ["All Apps", "Internet", "Office", "Graphics", "Multimedia", "Development", "Games", "Security", "System", "Education", "Tools & Makers"]
+                        model: keys.map(value => root.categoryName(value))
+                        currentIndex: keys.indexOf(root.selectedCategory)
+                        displayText: currentIndex > 0 ? currentText : qsTr("Tüm kategoriler")
+                        Accessible.name: qsTr("Kategori seç")
+                        palette.button: root.panel; palette.base: root.panel
+                        palette.text: root.foreground; palette.buttonText: root.foreground
+                        palette.highlight: root.accent; palette.highlightedText: "#18182a"
+                        leftPadding: 12; rightPadding: 30
+                        background: Rectangle {
+                            radius: 8; color: root.panel; border.width: 1
+                            border.color: filterCategory.visualFocus ? root.accent : root.line
+                        }
+                        contentItem: Label {
+                            text: filterCategory.displayText; font.pixelSize: 11
+                            verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                        }
+                        indicator: Label {
+                            text: "⌄"; font.pixelSize: 16; x: filterCategory.width - width - 12
+                            y: (filterCategory.height - height) / 2 - 2
+                        }
+                        onActivated: root.selectCategory(keys[currentIndex])
+                    }
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 155
+                    Layout.preferredHeight: 166
                     visible: !root.detailVisible && root.selectedCategory === "Featured" && searchField.text.length === 0
                     radius: 16
                     clip: true
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: "#322956" }
-                        GradientStop { position: 1; color: "#253B73" }
+                        GradientStop { position: 0; color: "#25264f" }
+                        GradientStop { position: 1; color: "#1f4c75" }
                     }
                     RowLayout {
-                        anchors.fill: parent; anchors.margins: 20; spacing: 14
+                        anchors.fill: parent; anchors.margins: 20; spacing: 24
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 8
-                            Label { Layout.fillWidth: true; text: qsTr("Ev sunucunu keşfet"); font.pixelSize: 26; font.weight: Font.Bold; color: "#FFFFFF"; wrapMode: Text.Wrap }
-                            Muted { Layout.fillWidth: true; text: qsTr("Ağını yönet ve servislerini tek yerden izle."); color: "#E1E5FF" }
-                            Action { text: qsTr("Ev sunucusu uygulamaları"); onClicked: root.selectCategory("Services") }
-                        }
-                        Repeater {
-                            model: [{ name: "Uptime Kuma", id: "io.uptimekuma.guide", icon: "utilities-system-monitor-symbolic" },
-                                    { name: "AdGuard Home", id: "com.adguard.home.guide", icon: "security-high-symbolic" }]
-                            delegate: Button {
-                                id: featured
-                                required property var modelData
-                                Layout.preferredWidth: 104; Layout.preferredHeight: 100
-                                Accessible.name: modelData.name
-                                onClicked: storeBackend.selectApplication(modelData.id)
-                                background: Rectangle { radius: 12; color: featured.hovered ? "#4775AB" : "#2FFFFFFF"; border.color: "#48FFFFFF" }
-                                contentItem: Column {
-                                    spacing: 9
-                                    Image { anchors.horizontalCenter: parent.horizontalCenter; width: 42; height: 42; sourceSize: Qt.size(84, 84); source: "image://theme/" + featured.modelData.icon + "?color=E3E8FF" }
-                                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: featured.modelData.name; color: "white"; font.pixelSize: 11 }
+                            Label { Layout.fillWidth: true; text: "Uptime Kuma"; font.pixelSize: 34; font.weight: Font.Bold; color: "#FFFFFF" }
+                            Muted { Layout.fillWidth: true; text: qsTr("Web sitelerini ve servislerini yerel izleme panelinden takip et."); color: "#e0ebff"; font.pixelSize: 12 }
+                            RowLayout {
+                                Action {
+                                    objectName: "featured-uptime-kuma"; text: root.kumaInstalled ? qsTr("Aç") : qsTr("Yükle")
+                                    primary: true; enabled: !storeBackend.busy
+                                    onClicked: {
+                                        storeBackend.selectApplication("io.uptimekuma")
+                                        if (root.kumaInstalled) storeBackend.openSelected()
+                                        else storeBackend.installSelected()
+                                    }
                                 }
+                                Action { text: qsTr("Ayrıntılar"); onClicked: storeBackend.selectApplication("io.uptimekuma") }
                             }
+                        }
+                        Rectangle {
+                            Layout.preferredWidth: 142; Layout.preferredHeight: 112
+                            Layout.rightMargin: 18
+                            radius: 20; color: "#32d8e4ff"; border.color: "#62d9eaff"
+                            Image { anchors.centerIn: parent; width: 58; height: 58; sourceSize: Qt.size(116, 116); source: "image://theme/utilities-system-monitor-symbolic?color=F3F8FF" }
                         }
                     }
                 }
@@ -445,8 +357,8 @@ ApplicationWindow {
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     model: storeBackend
-                    cellWidth: width >= 480 ? width / 3 : width / 2
-                    cellHeight: 116
+                    cellWidth: width >= 1010 ? width / 4 : width / 3
+                    cellHeight: 144
                     ScrollBar.vertical: ScrollBar { }
 
                     delegate: Rectangle {
@@ -466,7 +378,7 @@ ApplicationWindow {
                         required property bool updateAvailable
 
                         width: appGrid.cellWidth - 9
-                        height: 106
+                        height: 134
                         radius: 13
                         color: cardHover.containsMouse ? root.railColor : root.panel
                         border.width: 1
@@ -491,8 +403,8 @@ ApplicationWindow {
                             spacing: 9
 
                             Rectangle {
-                                width: 40
-                                height: 40
+                                width: 48
+                                height: 48
                                 radius: 9
                                 color: root.railColor
 
@@ -517,22 +429,22 @@ ApplicationWindow {
                             }
 
                             Column {
-                                width: parent.width - 49
-                                spacing: 3
+                                width: parent.width - 57
+                                spacing: 5
                                 Text {
                                     width: parent.width
                                     text: appCard.name
                                     color: root.foreground
                                     elide: Text.ElideRight
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 13
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
                                     width: parent.width
                                     text: appCard.summary
                                     color: root.secondary
-                                    elide: Text.ElideRight
+                                    elide: Text.ElideRight; wrapMode: Text.WordWrap; maximumLineCount: 2
                                     font.family: "Inter"
                                     font.pixelSize: 11
                                 }
@@ -557,7 +469,7 @@ ApplicationWindow {
                             height: 28
                             primary: !appCard.installed
                             text: root.isLink(appCard.source) ? root.linkAction(appCard.source) : appCard.entryBusy ? qsTr("İşlem sürüyor…") : root.selectedCategory === "Updates" ? qsTr("Güncelle") : appCard.installed ? qsTr("Aç") : qsTr("Yükle")
-                            enabled: root.isLink(appCard.source) || (root.selectedCategory === "Updates" ? !storeBackend.busy && appCard.updateAvailable : appCard.launchable || (!storeBackend.busy && !appCard.installed && appCard.compatible))
+                            enabled: root.isLink(appCard.source) || (root.selectedCategory === "Updates" ? !storeBackend.busy && appCard.updateAvailable : (appCard.launchable && (appCard.source !== "container" || !storeBackend.busy)) || (!storeBackend.busy && !appCard.installed && appCard.compatible))
                             onClicked: root.isLink(appCard.source) ? storeBackend.openEntry(appCard.index) : root.selectedCategory === "Updates" ? storeBackend.updateEntry(appCard.index) : appCard.installed ? storeBackend.openEntry(appCard.index) : storeBackend.installEntry(appCard.index)
                         }
 
@@ -610,7 +522,7 @@ ApplicationWindow {
         id: operationPanel
         compact: true
         visible: root.selectedCategory !== "Downloads" && storeBackend.operationIdentifier.length > 0
-        anchors.left: parent.left; anchors.leftMargin: 176
+        anchors.left: parent.left; anchors.leftMargin: 22
         anchors.right: parent.right; anchors.rightMargin: 14
         anchors.bottom: footer.top; anchors.bottomMargin: 10
         height: implicitHeight
@@ -628,7 +540,7 @@ ApplicationWindow {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 184
+            anchors.leftMargin: 22
             anchors.rightMargin: 12
             spacing: 10
 
@@ -699,7 +611,17 @@ ApplicationWindow {
                             Label { objectName:"detail-app-name"; Layout.fillWidth:true; text:root.app.name || ""; font.pixelSize:26; font.weight:Font.Bold; wrapMode:Text.Wrap }
                             Muted { Layout.fillWidth:true; text:root.sourceName(root.app.source); font.pixelSize:12 }
                             RowLayout { spacing:8
-                                Action { objectName:"detail-primary-action"; primary:true; text:root.isLink(root.app.source)?root.linkAction(root.app.source):root.app.entryBusy?qsTr("İşlem sürüyor…"):root.app.installed?(root.app.launchable?qsTr("Aç"):qsTr("Kurulu")):root.app.compatible?qsTr("Yükle"):qsTr("Bu cihazla uyumlu değil"); enabled:root.isLink(root.app.source) || root.app.launchable === true || (!storeBackend.busy && !root.app.installed && root.app.compatible === true); onClicked:root.isLink(root.app.source)||root.app.installed?storeBackend.openSelected():storeBackend.installSelected() }
+                                Action {
+                                    objectName: "detail-primary-action"; primary: true
+                                    text: root.isLink(root.app.source) ? root.linkAction(root.app.source)
+                                        : root.app.entryBusy ? qsTr("İşlem sürüyor…")
+                                        : root.app.installed ? (root.app.launchable ? qsTr("Aç") : qsTr("Kurulu"))
+                                        : root.app.compatible ? qsTr("Yükle") : qsTr("Bu cihazla uyumlu değil")
+                                    enabled: root.isLink(root.app.source)
+                                        || (root.app.launchable === true && (root.app.source !== "container" || !storeBackend.busy))
+                                        || (!storeBackend.busy && !root.app.installed && root.app.compatible === true)
+                                    onClicked: root.isLink(root.app.source) || root.app.installed ? storeBackend.openSelected() : storeBackend.installSelected()
+                                }
                                 Action { visible:!!root.app.updateAvailable; text:qsTr("Güncelle"); enabled:!storeBackend.busy; onClicked:storeBackend.updateSelected() }
                                 Action { objectName:"detail-remove"; visible:!!root.app.installed; text:qsTr("Kaldır"); enabled:!storeBackend.busy; onClicked:{root.removeIdentifier=root.app.identifier;root.removeName=root.app.name;removeDialog.open()} }
                             }
@@ -717,7 +639,12 @@ ApplicationWindow {
                 Label { Layout.fillWidth:true; text:root.app.description || root.app.summary || ""; wrapMode:Text.Wrap; lineHeight:1.35; font.pixelSize:13 }
                 ColumnLayout { Layout.fillWidth:true; spacing:10; Repeater { model:root.app.features || []; RowLayout { required property string modelData; Layout.fillWidth:true; Label { text:"✓"; color:root.accent } Label { Layout.fillWidth:true; text:modelData; wrapMode:Text.Wrap; font.pixelSize:12 } } } }
                 Label { visible:!root.isLink(root.app.source); text:qsTr("Paket bilgileri"); font.pixelSize:18; font.weight:Font.DemiBold; Layout.topMargin:5 }
-                Muted { visible:!root.isLink(root.app.source); Layout.fillWidth:true; text:root.app.source==="flatpak"?qsTr("Uygulama hesabına kurulur. İlk yüklemede ortak çalışma ortamları için ek indirme ve disk alanı gerekebilir."):qsTr("Debian paket yöneticisiyle sisteme kurulur. Yükleme ve kaldırma yönetici yetkisi gerektirir.") }
+                Muted {
+                    visible: !root.isLink(root.app.source); Layout.fillWidth: true
+                    text: root.app.source === "container" ? qsTr("Resmî imaj Podman’da çalışır. Yönetim paneli PiOS içinde 127.0.0.1:3001 adresinden açılır. Uygulama kaldırıldığında veriler saklanır.")
+                        : root.app.source === "flatpak" ? qsTr("Uygulama hesabına kurulur. İlk yüklemede ortak çalışma ortamları için ek indirme ve disk alanı gerekebilir.")
+                        : qsTr("Debian paket yöneticisiyle sisteme kurulur. Yükleme ve kaldırma yönetici yetkisi gerektirir.")
+                }
                 Muted { visible:!!root.app.error; Layout.fillWidth:true; text:root.app.error || ""; color:UiStyle.dark?"#FFB7AE":"#9F2923" }
                 GridLayout {
                     visible: !root.isLink(root.app.source)

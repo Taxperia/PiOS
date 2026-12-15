@@ -3,6 +3,7 @@
 
 #include <QMargins>
 #include <QRegion>
+#include <QScreen>
 #include <QWindow>
 
 #include <initializer_list>
@@ -176,6 +177,29 @@ void LayerShellBridge::positionPanelFlyout(QObject *object, const QString &posit
     surface->setExclusiveZone(0);
 #else
     Q_UNUSED(position)
+#endif
+}
+
+void LayerShellBridge::positionTaskFlyout(QObject *object, const QString &position, double anchor, int panelHeight)
+{
+    auto *window = qobject_cast<QWindow *>(object);
+    if (!window || !available() || !window->screen()) return;
+#ifdef FIDAN_HAS_LAYER_SHELL
+    using LayerWindow = LayerShellQt::Window;
+    auto *surface = LayerWindow::get(window);
+    const bool bottom = position == "bottom";
+    const int availableWidth = window->screen()->geometry().width();
+    const int x = qBound(8, qRound(availableWidth * anchor - window->width() / 2.0),
+                         qMax(8, availableWidth - window->width() - 8));
+    surface->setAnchors(LayerWindow::Anchors(LayerWindow::AnchorLeft)
+        | (bottom ? LayerWindow::AnchorBottom : LayerWindow::AnchorTop));
+    const int inset = panelHeight + 2;
+    surface->setMargins(bottom ? QMargins(x, 0, 0, inset) : QMargins(x, inset, 0, 0));
+    surface->setExclusiveZone(-1);
+#else
+    Q_UNUSED(position)
+    Q_UNUSED(anchor)
+    Q_UNUSED(panelHeight)
 #endif
 }
 

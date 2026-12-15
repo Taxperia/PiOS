@@ -239,7 +239,12 @@ import pathlib,sys
 p=pathlib.Path(__file__).parent
 a=sys.argv[1:]
 if 'status' in a: print('wlan0:wifi:connected:Home\\:5G')
-elif 'list' in a: print('*:Home\\:5G:86:5180 MHz:WPA2:866 Mbit/s\n:Guest:40:2412 MHz:--:54 Mbit/s')
+elif 'permissions' in a:
+    level='yes' if (p/'allow-scan').exists() else 'auth'
+    print('org.freedesktop.NetworkManager.wifi.scan:'+level)
+elif 'list' in a:
+    (p/'scan-mode').write_text(a[-1])
+    print('*:Home\\:5G:86:5180 MHz:WPA2:866 Mbit/s\n:Guest:40:2412 MHz:--:54 Mbit/s')
 elif 'show' in a: print('GENERAL.DEVICE:wlan0\nGENERAL.TYPE:wifi\nGENERAL.CONNECTION:Home\\:5G\nIP4.ADDRESS[1]:192.168.1.42/24\nIP4.GATEWAY:192.168.1.1\nIP4.DNS[1]:1.1.1.1')
 elif 'connect' in a:
     (p/'connect-args').write_text('\n'.join(a))
@@ -250,6 +255,11 @@ elif 'connect' in a:
         qputenv("PATH",tools.path().toUtf8()+":"+originalPath);
         SettingsData data; data.refreshNetwork(true); QTRY_VERIFY(!data.networkBusy());
         QVERIFY2(data.networkError().isEmpty(),qPrintable(data.networkError())); QVERIFY(data.wifiAvailable()); QCOMPARE(data.networks().size(),2);
+        QFile scanMode(tools.filePath("scan-mode"));
+        QVERIFY(scanMode.open(QIODevice::ReadOnly)); QCOMPARE(scanMode.readAll(), QByteArray("no")); scanMode.close();
+        write(tools.filePath("allow-scan"), "1");
+        data.refreshNetwork(true); QTRY_VERIFY(!data.networkBusy());
+        QVERIFY(scanMode.open(QIODevice::ReadOnly)); QCOMPARE(scanMode.readAll(), QByteArray("yes")); scanMode.close();
         QCOMPARE(data.networks().first().toMap().value("ssid").toString(),"Home:5G"); QCOMPARE(data.connection().value("address").toString(),"192.168.1.42/24");
         write(tools.filePath("reject"),"1"); data.connectNetwork("Home:5G","bad password"); QTRY_VERIFY(!data.networkBusy()); QVERIFY(data.networkError().contains("Wrong password"));
         QFile::remove(tools.filePath("reject")); data.connectNetwork("Home:5G","correct password"); QTRY_VERIFY(!data.networkBusy()); QVERIFY(data.networkError().isEmpty()); QCOMPARE(data.networks().size(),2);

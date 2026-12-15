@@ -68,6 +68,15 @@ class InputTest(unittest.TestCase):
                 with self.assertRaises(ValueError): module.settings(self.config)
                 self.assertEqual(self.xml.read_bytes(),original)
 
+    def test_titlebar_buttons_use_a_default_and_preserve_an_existing_gtk_profile(self):
+        gtk3 = self.config / 'gtk-3.0'
+        gtk3.mkdir()
+        (gtk3 / 'settings.ini').write_text('[Settings]\ngtk-decoration-layout=close:\n')
+        module.prepare_gtk_titlebar(self.config)
+        self.assertIn('gtk-decoration-layout=close:', (gtk3 / 'settings.ini').read_text())
+        self.assertIn('gtk-decoration-layout=:minimize,maximize,close',
+                      (self.config / 'gtk-4.0' / 'settings.ini').read_text())
+
     def test_apply_uses_personal_profile_and_requests_reconfigure(self):
         env={'XDG_CONFIG_HOME':str(self.config),'FIDAN_LABWC_CONFIG':str(self.profile)}
         with patch.dict(os.environ,env),patch.object(module.os,'geteuid',return_value=1000),patch.object(module.sys,'argv',['fidan-input','apply']),patch.object(module.subprocess,'run') as run:

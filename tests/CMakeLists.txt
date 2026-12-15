@@ -143,6 +143,7 @@ target_compile_definitions(fidan-store-ui-tests PRIVATE FIDAN_SOURCE_DIR="${PROJ
 target_link_libraries(fidan-store-ui-tests PRIVATE Qt6::Concurrent Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Test)
 add_test(NAME fidan-store-ui-tests COMMAND fidan-store-ui-tests)
 set_tests_properties(fidan-store-ui-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+add_test(NAME fidan-store-service-tests COMMAND ${FIDAN_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/test_store_service.py)
 
 qt_add_executable(fidan-taskmanager-ui-tests
     tst_taskmanager_ui.cpp

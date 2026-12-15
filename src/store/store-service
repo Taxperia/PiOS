@@ -1,0 +1,88 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Install and manage fixed Store services in a rootless Podman container."""
+
+import fcntl
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import time
+
+
+SERVICE = 'io.uptimekuma'
+NAME = 'pios-uptime-kuma'
+IMAGE = 'docker.io/louislam/uptime-kuma:2'
+PORT = 3001
+OWNER_LABEL = 'org.fidan.store.service'
+
+
+def podman(*args, capture=False, timeout=45, check=True):
+    return subprocess.run(
+        ['podman', *args], text=True, stdout=subprocess.PIPE if capture else None,
+        timeout=timeout, check=check,
+    )
+
+
+def owned_container():
+    result = podman('container', 'exists', NAME, check=False)
+    if result.returncode == 1:
+        return None
+    result.check_returncode()
+    record, = json.loads(podman('container', 'inspect', NAME, capture=True).stdout)
+    labels = record['Config'].get('Labels') or {}
+    if labels.get(OWNER_LABEL) != SERVICE:
+        raise RuntimeError('A container named pios-uptime-kuma already exists outside the Store.')
+    return record
+
+
+def wait_for_service():
+    deadline = time.monotonic() + 35
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection(('127.0.0.1', PORT), timeout=1):
+                return
+        except OSError:
+            time.sleep(0.5)
+    raise RuntimeError('Uptime Kuma did not start listening on port 3001. Open it again to retry.')
+
+
+def manage(action):
+    record = owned_container()
+    if action == 'status':
+        if record:
+            print(SERVICE)
+        return
+    if action == 'remove':
+        if record:
+            # The named data volume is kept for future installations.
+            podman('rm', '--force', record['Id'])
+        return
+    if not record:
+        if action != 'install':
+            raise RuntimeError('Install Uptime Kuma before opening it.')
+        podman('run', '--detach', '--name', NAME, '--label', f'{OWNER_LABEL}={SERVICE}',
+               '--publish', f'127.0.0.1:{PORT}:3001', '--network', 'slirp4netns',
+               '--volume', 'pios-uptime-kuma-data:/app/data', '--restart', 'unless-stopped',
+               '--security-opt', 'no-new-privileges', IMAGE, timeout=900)
+    elif not record['State']['Running']:
+        podman('start', record['Id'])
+    wait_for_service()
+
+
+if __name__ == '__main__':
+    try:
+        if os.geteuid() == 0:
+            raise PermissionError('Run Store services as the desktop user.')
+        if len(sys.argv) != 3 or sys.argv[2] != SERVICE or sys.argv[1] not in ('status', 'install', 'remove', 'open'):
+            raise ValueError('Unknown Store service request.')
+        runtime = Path(os.environ['XDG_RUNTIME_DIR'])
+        with (runtime / 'pios-uptime-kuma.lock').open('a') as lock:
+            flags = fcntl.LOCK_SH if sys.argv[1] == 'status' else fcntl.LOCK_EX
+            fcntl.flock(lock.fileno(), flags | fcntl.LOCK_NB)
+            manage(sys.argv[1])
+    except (OSError, KeyError, TypeError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        print(str(error), file=sys.stderr)
+        sys.exit(1)

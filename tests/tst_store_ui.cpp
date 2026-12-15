@@ -52,6 +52,21 @@ elif command=='uninstall': state.unlink(missing_ok=True)
         write("apt","#!/bin/sh\nexit 0\n");
         write("dpkg-query","#!/bin/sh\nexit 1\n");
         write("apt-cache","#!/bin/sh\nprintf 'Version: 2.1\\nSize: 1024\\nInstalled-Size: 64\\nArchitecture: amd64\\n'\n");
+        write("podman", "#!/bin/sh\nexit 1\n");
+        write("python3", R"SH(#!/bin/sh
+case "$1" in
+  */store-service)
+    state="$(dirname "$0")/kuma-installed"
+    test "$3" = io.uptimekuma || exit 2
+    case "$2" in
+      status) if test -f "$state"; then echo io.uptimekuma; fi ;;
+      install) touch "$state" ;;
+      remove) rm -f "$state" ;;
+      *) exit 2 ;;
+    esac ;;
+  *) exec /usr/bin/python3 "$@" ;;
+esac
+)SH");
     }
     void cleanupTestCase() { qputenv("PATH",originalPath); }
     void additionalCatalogsExtendWithoutDuplicates() {
@@ -95,10 +110,23 @@ elif command=='uninstall': state.unlink(missing_ok=True)
     void servicesAndWebAppsHaveOfficialLinks() {
         StoreModel model; QTRY_VERIFY(!model.busy());
         model.setCategory("Services"); QCOMPARE(model.rowCount(), 2);
-        model.selectApplication("io.uptimekuma.guide");
-        QCOMPARE(model.selectedApp().value("source").toString(), "guide");
+        model.selectApplication("io.uptimekuma");
+        QCOMPARE(model.selectedApp().value("source").toString(), "container");
         QVERIFY(model.selectedApp().value("website").toString().startsWith("https://github.com/louislam/"));
-        model.installSelected(); QVERIFY(!model.busy());
+        model.installSelected();
+        QTRY_VERIFY(!model.busy());
+        QVERIFY2(model.errorText().isEmpty(), qPrintable(model.errorText()));
+        QVERIFY(model.selectedApp().value("launchable").toBool());
+        QVERIFY(QFile::exists(tools.filePath("kuma-installed")));
+        model.refresh();
+        QTRY_VERIFY(!model.busy());
+        QVERIFY(model.selectedApp().value("installed").toBool());
+        model.removeApplication("io.uptimekuma");
+        QTRY_VERIFY(!model.busy());
+        QVERIFY(!model.selectedApp().value("installed").toBool());
+        QVERIFY(!QFile::exists(tools.filePath("kuma-installed")));
+        model.selectApplication("com.adguard.home.guide");
+        QCOMPARE(model.selectedApp().value("source").toString(), "guide");
         model.selectApplication("com.whatsapp.web");
         QCOMPARE(model.selectedApp().value("website").toString(), "https://web.whatsapp.com/");
     }

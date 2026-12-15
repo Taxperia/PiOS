@@ -148,6 +148,29 @@ Rectangle {
         palette.highlight: Theme.accentStrong
         background: Rectangle { radius: 9; color: Controller.darkTheme ? Controller.themeColor("#182724", Controller.themeMode, Controller.darkTheme) : Controller.themeColor("#F4F8F5", Controller.themeMode, Controller.darkTheme); border.color: root.hairline }
     }
+    component PowerItem: MenuItem {
+        id: item
+        property string glyph
+        property bool destructive: false
+        implicitHeight: 34; padding: 5
+        contentItem: RowLayout {
+            spacing: 9
+            Rectangle {
+                Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 6
+                color: Qt.alpha(item.destructive ? "#df6980" : Theme.accent, 0.17)
+                SystemIcon {
+                    anchors.centerIn: parent; width: 14; height: 14
+                    name: item.glyph
+                    color: item.destructive ? (Controller.darkTheme ? "#ffa9b5" : "#a33f53") : root.foreground
+                }
+            }
+            LabelText {
+                Layout.fillWidth: true; text: item.text; verticalAlignment: Text.AlignVCenter
+                font.pixelSize: 12; opacity: item.enabled ? 1 : 0.45
+            }
+        }
+        background: Rectangle { radius: 7; color: item.highlighted ? Qt.alpha(Theme.accent, 0.19) : "transparent" }
+    }
     // Translucent tint without the cost of a continuous blur pass.
     Rectangle {
         anchors.fill: parent; anchors.margins: 1; radius: 13
@@ -211,8 +234,8 @@ Rectangle {
                 objectName: "launcher-power"; text: qsTr("Power"); symbol: "power"; trailing: true
                 onClicked: {
                     const position = mapToItem(root, width + 4, 0)
-                    powerMenu.x = position.x
-                    powerMenu.y = Math.min(position.y, root.height - powerMenu.implicitHeight - 12)
+                    powerMenu.anchorX = position.x
+                    powerMenu.anchorY = position.y
                     powerMenu.open()
                 }
             }
@@ -407,13 +430,18 @@ Rectangle {
         objectName: "launcherPowerMenu"
         parent: root
         popupType: Popup.Item
-        width: 182
-        MenuItem { text: qsTr("Sleep"); enabled: Controller.suspendAvailable; onTriggered: { Controller.requestPowerAction("suspend"); Controller.launcherVisible = false } }
-        MenuItem { text: qsTr("Sign out"); onTriggered: { Controller.requestPowerAction("logout"); Controller.launcherVisible = false } }
-        MenuItem { text: qsTr("Lock"); enabled: Controller.lockAvailable; onTriggered: { Controller.lockSession(); Controller.launcherVisible = false } }
-        MenuSeparator {}
-        MenuItem { text: qsTr("Restart…"); enabled: Controller.powerActionsAvailable; onTriggered: { root.pendingPowerAction = "restart"; powerDialog.open() } }
-        MenuItem { text: qsTr("Shut Down…"); enabled: Controller.powerActionsAvailable; onTriggered: { root.pendingPowerAction = "shutdown"; powerDialog.open() } }
+        property real anchorX: 0
+        property real anchorY: 0
+        x: Math.max(8, Math.min(anchorX, root.width - width - 8))
+        y: Math.max(8, Math.min(anchorY, root.height - height - 8))
+        width: 198; padding: 7; spacing: 2
+        background: Rectangle { radius: 12; color: Controller.darkTheme ? "#202128" : "#fbfbff"; border.width: 1; border.color: Controller.darkTheme ? "#41434f" : "#d0d2de" }
+        PowerItem { text: qsTr("Sleep"); glyph: "moon"; enabled: Controller.suspendAvailable; onTriggered: { Controller.requestPowerAction("suspend"); Controller.launcherVisible = false } }
+        PowerItem { text: qsTr("Lock"); glyph: "lock"; enabled: Controller.lockAvailable; onTriggered: { Controller.lockSession(); Controller.launcherVisible = false } }
+        PowerItem { text: qsTr("Sign out"); glyph: "logout"; onTriggered: { Controller.requestPowerAction("logout"); Controller.launcherVisible = false } }
+        MenuSeparator { implicitHeight: 7; contentItem: Rectangle { implicitHeight: 1; color: root.hairline } }
+        PowerItem { text: qsTr("Restart…"); glyph: "restart"; enabled: Controller.powerActionsAvailable; onTriggered: { root.pendingPowerAction = "restart"; powerDialog.open() } }
+        PowerItem { text: qsTr("Shut Down…"); glyph: "power"; destructive: true; enabled: Controller.powerActionsAvailable; onTriggered: { root.pendingPowerAction = "shutdown"; powerDialog.open() } }
     }
     Dialog {
         id: powerDialog

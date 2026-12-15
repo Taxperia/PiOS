@@ -58,11 +58,25 @@ def active_directory(config):
         if (path.is_relative_to(config.resolve()) or path.is_relative_to(runtime)) and (path/'rc.xml').is_file(): return path
     raise RuntimeError('Ayar kaydedildi. Kişisel Labwc profilini kullanmak için oturumu kapatıp tekrar aç.')
 
+def prepare_gtk_titlebar(config):
+    # Chromium uses the GTK button order for its own window frame.
+    for version in ('gtk-3.0', 'gtk-4.0'):
+        directory = config / version
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+            with (directory / 'settings.ini').open('x', encoding='utf-8') as settings_file:
+                settings_file.write('[Settings]\ngtk-decoration-layout=:minimize,maximize,close\n')
+        except FileExistsError:
+            pass
+        except OSError as error:
+            print(f'GTK titlebar defaults: {error}', file=sys.stderr)
+
 def main():
     if os.geteuid()==0: raise RuntimeError('Run input preferences as the desktop user.')
     config=Path(os.environ.get('XDG_CONFIG_HOME',str(Path.home()/'.config')))
     values=settings(config)
     if sys.argv[1:] == ['prepare']:
+        prepare_gtk_titlebar(config)
         target=config/'fidan/labwc'; target.mkdir(parents=True,exist_ok=True)
         for source in Path('/usr/share/fidan/labwc').iterdir():
             destination = target / source.name
@@ -78,9 +92,15 @@ def main():
         rules = tree.getroot().find('windowRules')
         if rules is None:
             rules = ET.SubElement(tree.getroot(), 'windowRules')
-        if not any(rule.get('identifier', '').lower() in ('chromium', 'chromium*', '[cc]hromium*')
-                   for rule in rules.findall('windowRule')):
-            ET.SubElement(rules, 'windowRule', {'identifier': '[Cc]hromium*', 'serverDecoration': 'yes'})
+        chromium = next((rule for rule in rules.findall('windowRule')
+                         if rule.get('identifier', '').lower() == '[cc]hromium*'), None)
+        custom_chromium = any(rule.get('identifier', '').lower() in ('chromium', 'chromium*')
+                              for rule in rules.findall('windowRule'))
+        if chromium is None and not custom_chromium:
+            ET.SubElement(rules, 'windowRule', {'identifier': '[Cc]hromium*', 'serverDecoration': 'no'})
+            tree.write(profile, encoding='utf-8', xml_declaration=True)
+        elif chromium is not None and chromium.attrib == {'identifier': '[Cc]hromium*', 'serverDecoration': 'yes'}:
+            chromium.set('serverDecoration', 'no')
             tree.write(profile, encoding='utf-8', xml_declaration=True)
         apply_xml(profile,values); print(target)
     elif sys.argv[1:] in (['apply'],['configure']):

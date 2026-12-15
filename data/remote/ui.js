@@ -4,15 +4,20 @@ const tr={starting:'PiOS başlatılıyor…',retry:'Tekrar dene',username:'Kulla
 const originals=new Map([...document.querySelectorAll('[data-i18n]')].map(node=>[node,node.textContent]));
 tr.connectionReport='Bağlantı raporunu indir';
 Object.assign(tr,{desktopTools:'Oturum araçları',clipboard:'Pano metni',clipboardSend:'PiOS’a gönder',clipboardReceive:'PiOS panosunu göster',idleTimeout:'Boşta kalınca oturumu kapat',idleOff:'Kapalı',idle15:'15 dakika',idle30:'30 dakika',idle60:'60 dakika'});
+Object.assign(tr,{renderMode:'Masaüstü görüntüsü',renderSharp:'Net · otomatik',renderFit:'Pencereye sığdır',renderEconomy:'Daha az veri kullan'});
 let language=navigator.language.startsWith('tr')?'tr':'en';
 let mode='setup',role='',csrf='',booting=true,connecting=false,signingIn=false,completed=false,rfb=null,connectionTimer=null,desktopConnected=false;
 let reconnecting=false,retryAttempt=0,retryTimer=null,generation=0,connectedSince=0,lastActivity=Date.now(),renewalSupported=false;
 let loginCooldownUntil=0;
 let remoteClipboard='', pendingPaste=null, idleMinutes=0;
+let renderMode='sharp', renderObserver=null;
 const clipboardLimit=262144;
 try{idleMinutes=Number(localStorage.getItem('pios-idle-minutes'))||0;}catch{}
+try{renderMode=localStorage.getItem('pios-render-mode')||'sharp';}catch{}
 if(![0,15,30,60].includes(idleMinutes))idleMinutes=0;
+if(!['sharp','fit','economy'].includes(renderMode))renderMode='sharp';
 $('idle-timeout').value=String(idleMinutes);
+$('desktop-render').value=renderMode;
 // Retained for explicit legacy previews; the normal flow returns to account sign-in.
 const legacyCompletionScreen=document.documentElement.dataset.legacyCompletionScreen==='true';
 const text=(en,turkish)=>language==='tr'?turkish:en;
@@ -44,7 +49,7 @@ async function api(path,body){
     return result;
 }
 async function refresh(){const result=await api('/api/state');role=result.role;csrf=result.csrf;mode=result.mode||mode;renewalSupported=!!result.sessionRenewal;render();}
-function disconnect(){generation++;clearTimeout(connectionTimer);clearTimeout(retryTimer);const client=rfb;rfb=null;client?.disconnect();connecting=false;desktopConnected=false;pendingPaste=null;remoteClipboard='';$('clipboard-text').value='';$('desktop-tools').open=false;$('clipboard-status').hidden=true;}
+function disconnect(){generation++;clearTimeout(connectionTimer);clearTimeout(retryTimer);const client=rfb;rfb=null;renderObserver?.disconnect();renderObserver=null;client?.disconnect();connecting=false;desktopConnected=false;pendingPaste=null;remoteClipboard='';$('clipboard-text').value='';$('desktop-tools').open=false;$('clipboard-status').hidden=true;}
 function signedOut(){disconnect();role='';csrf='';reconnecting=false;retryAttempt=0;$('screen').replaceChildren();render();$(mode==='setup'?'login-password':'login-user').focus();}
 function desktopFailure(message){disconnect();reconnecting=false;status(message);render();error();}
 async function disconnected(client){
@@ -82,13 +87,29 @@ async function connectDesktop(recovery=false){
     try{
         const {default:RFB}=await import('/novnc/core/rfb.js');if(!connecting||current!==generation)return;
         const url=new URL('/desktop-socket',location.href);url.protocol=location.protocol==='https:'?'wss:':'ws:';
-        const client=new RFB($('screen'),url.href);rfb=client;client.scaleViewport=true;client.resizeSession=true;const lowBandwidth=navigator.connection?.saveData||["slow-2g","2g","3g"].includes(navigator.connection?.effectiveType);client.qualityLevel=lowBandwidth?5:7;client.compressionLevel=lowBandwidth?4:2;client.clipViewport=false;client.focusOnClick=true;
+        const client=new RFB($('screen'),url.href);rfb=client;client.resizeSession=true;client.focusOnClick=true;applyRenderMode(client);
+        renderObserver=new MutationObserver(()=>{if(rfb===client)updateViewport(client);});
+        renderObserver.observe($('screen'),{subtree:true,childList:true,attributes:true,attributeFilter:['width','height']});
         client.addEventListener('connect',()=>{if(rfb!==client)return;clearTimeout(connectionTimer);connecting=false;reconnecting=false;desktopConnected=true;connectedSince=Date.now();lastActivity=connectedSince;status(text('Connected to your PiOS desktop','PiOS masaüstünüze bağlandı'));render();client.focus();});
         client.addEventListener('clipboard',event=>{if(rfb===client&&role==='desktop'&&typeof event.detail?.text==='string')remoteClipboard=event.detail.text.slice(0,clipboardLimit);});
         client.addEventListener('disconnect',()=>{void disconnected(client);});
         client.addEventListener('securityfailure',()=>{if(rfb===client){signedOut();error(text('Desktop authentication failed. Sign in again.','Masaüstü doğrulaması başarısız. Tekrar giriş yapın.'));}});
     }catch{if(current===generation)recover();}
 }
+function applyRenderMode(client){
+    const mode=role==='desktop'?renderMode:'fit';
+    client.clipViewport=false;
+    client.qualityLevel=mode==='economy'?5:9;
+    client.compressionLevel=mode==='economy'?5:2;
+    updateViewport(client);
+}
+function updateViewport(client){
+    const screen=$('screen'),canvas=screen.querySelector('canvas');
+    const tooLarge=canvas&&(canvas.width>screen.clientWidth||canvas.height>screen.clientHeight);
+    const scale=!!tooLarge||role!=='desktop'||renderMode!=='sharp';
+    if(client.scaleViewport!==scale)client.scaleViewport=scale;
+}
+window.addEventListener('resize',()=>{if(rfb)updateViewport(rfb);});
 function handle(operation){return async event=>{event?.preventDefault();error();try{await operation();}catch(e){if(role&&(e.status===401||e.status===403))signedOut();error(e.message||text('The connection changed. Reconnect to the device and retry.','Bağlantı değişti. Cihaza yeniden bağlanıp tekrar deneyin.'));}};}
 async function signIn(){
     if(signingIn||loginCooldownUntil>Date.now())return;
@@ -103,6 +124,11 @@ const signOut=handle(async()=>{try{await api('/api/logout',{});}catch(e){if(e.st
 $('login-form').addEventListener('submit',handle(signIn));
 $('logout').addEventListener('click',signOut);$('desktop-logout').addEventListener('click',signOut);
 $('desktop-tools-logout').addEventListener('click',signOut);
+$('desktop-render').addEventListener('change',()=>{
+    renderMode=$('desktop-render').value;
+    if(rfb)applyRenderMode(rfb);
+    try{localStorage.setItem('pios-render-mode',renderMode);}catch{}
+});
 $('idle-timeout').addEventListener('change',()=>{idleMinutes=Number($('idle-timeout').value);lastActivity=Date.now();try{localStorage.setItem('pios-idle-minutes',String(idleMinutes));}catch{}});
 function clipboardStatus(message){$('clipboard-status').textContent=message;$('clipboard-status').hidden=!message;}
 function pasteInDesktop(client,shift){

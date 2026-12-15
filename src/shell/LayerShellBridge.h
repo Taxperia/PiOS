@@ -26,6 +26,7 @@ public:
     Q_INVOKABLE void setDockHitArea(QObject *windowObject, const QString &position, bool autoHide, bool revealed, int span);
     Q_INVOKABLE void positionPanel(QObject *windowObject, const QString &position);
     Q_INVOKABLE void positionPanelFlyout(QObject *windowObject, const QString &position);
+    Q_INVOKABLE void positionTaskFlyout(QObject *windowObject, const QString &position, double anchor, int panelHeight);
 
 signals:
     void dockAutoHideChanged();

@@ -33,6 +33,8 @@ export default class RFB extends EventTarget {
     }
     disconnect(){clearTimeout(this.timer);this.screen.removeEventListener('test-disconnect',this.drop);this.dispatchEvent(new Event('disconnect'));}
     focus(){this.surface.focus();}
+    set qualityLevel(value){this.screen.dataset.quality=String(value);}
+    set scaleViewport(value){this.screen.dataset.scaled=String(value);}
     clipboardPasteFrom(value){this.screen.dataset.clipboard=value;}
     sendKey(keysym,code,down){
         if(code==='KeyV'&&down===undefined)this.screen.dataset.pasted=this.screen.dataset.clipboard||'';

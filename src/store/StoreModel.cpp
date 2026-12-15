@@ -19,6 +19,16 @@
 #include <QtConcurrentRun>
 #include <algorithm>
 
+namespace {
+QString serviceHelper()
+{
+    const QString installed = QStringLiteral("/usr/libexec/fidan/store-service");
+    if (!QCoreApplication::applicationDirPath().startsWith("/usr/"))
+        return QStringLiteral(FIDAN_SOURCE_DIR "/src/store/store-service");
+    return installed;
+}
+}
+
 StoreModel::StoreModel(QObject *parent)
     : QAbstractListModel(parent)
 {
@@ -51,7 +61,7 @@ StoreModel::StoreModel(QObject *parent)
         rebuildVisible(); emit busyChanged();
         if (installed.contains(QStringLiteral("!apt")) || installed.contains(QStringLiteral("!flatpak")))
             setError(tr("Some application status could not be checked. Check that APT and Flatpak are available, then refresh."));
-        else setStatus(tr("Installed application status refreshed."));
+        else setStatus(tr("Uygulama durumu güncellendi."));
         queryUpdates();
     });
     loadCatalog();
@@ -91,7 +101,7 @@ QVariant StoreModel::data(const QModelIndex &index, int role) const
     case IdentifierRole: return entry.identifier;
     case UpdateAvailableRole: return entry.updateAvailable;
     case InstalledRole: return entry.installed;
-    case LaunchableRole: return entry.installed && (entry.source == QStringLiteral("flatpak") || !entry.desktopId.isEmpty());
+    case LaunchableRole: return entry.installed && (entry.source == "container" || entry.source == "flatpak" || !entry.desktopId.isEmpty());
     case EntryBusyRole: return busy() && sourceRow == m_activeSourceRow;
     case CompatibleRole: return compatible(entry);
     default: return {};
@@ -193,9 +203,10 @@ bool StoreModel::loadCatalogFile(const QString &path, QSet<QString> &seen)
         const QUrl website(entry.website);
         const bool link = (entry.source == "web" || entry.source == "guide") && website.scheme() == "https"
             && !website.host().isEmpty() && website.userInfo().isEmpty();
+        const bool service = entry.source == "container" && entry.identifier == "io.uptimekuma";
         const bool validId = entry.source == QStringLiteral("apt")
             ? aptId.match(entry.identifier).hasMatch()
-            : (entry.source == "flatpak" || link) && flatpakId.match(entry.identifier).hasMatch();
+            : service || ((entry.source == "flatpak" || link) && flatpakId.match(entry.identifier).hasMatch());
         const QString key = entry.source + QLatin1Char(':') + entry.identifier;
         if (!entry.name.isEmpty() && validId && !seen.contains(key)) { seen.insert(key); m_entries.append(entry); }
     }
@@ -261,6 +272,8 @@ void StoreModel::refresh()
         };
         query(QStringLiteral("apt"), QStringLiteral("dpkg-query"), {QStringLiteral("-W"), QStringLiteral("-f=${binary:Package}\t${db:Status-Abbrev}\n")});
         query(QStringLiteral("flatpak"), QStringLiteral("flatpak"), {QStringLiteral("list"), QStringLiteral("--user"), QStringLiteral("--app"), QStringLiteral("--columns=application")});
+        if (!QStandardPaths::findExecutable("podman").isEmpty())
+            query(QStringLiteral("container"), QStringLiteral("python3"), {serviceHelper(), "status", "io.uptimekuma"});
         return result;
     }));
     emit busyChanged();
@@ -279,16 +292,18 @@ void StoreModel::installEntry(int row)
     if (!m_entries.at(sourceRow).installed) beginOperation(sourceRow, false);
 }
 
-void StoreModel::beginOperation(int sourceRow, bool removing, bool updating)
+void StoreModel::beginOperation(int sourceRow, bool removing, bool updating, bool opening)
 {
     if (busy() || sourceRow < 0 || sourceRow >= m_entries.size()) return;
     m_activeSourceRow = sourceRow;
     const Entry &entry = m_entries.at(m_activeSourceRow);
-    if (entry.source != "apt" && entry.source != "flatpak") { m_activeSourceRow = -1; return; }
+    if (entry.source != "apt" && entry.source != "flatpak" && entry.source != "container") { m_activeSourceRow = -1; return; }
     if (!removing && !compatible(entry)) { m_activeSourceRow=-1; setError(tr("Bu uygulama cihazının mimarisi için sunulmuyor.")); return; }
     m_removing = removing;
     m_updating = updating;
+    m_opening = opening;
     m_lastIdentifier = entry.identifier; m_lastRemoving = removing; m_lastUpdating = updating;
+    m_lastOpening = opening;
     m_operationIdentifier = entry.identifier; m_operationName = entry.name;
     m_phaseText = entry.source == QStringLiteral("apt") ? tr("Yetkilendirme bekleniyor") : tr("Kaynak hazırlanıyor");
     m_progress = -1;
@@ -296,7 +311,7 @@ void StoreModel::beginOperation(int sourceRow, bool removing, bool updating)
     emit operationOutputChanged();
     m_errorText.clear();
     emit errorTextChanged();
-    setStatus(m_removing ? tr("Removing %1…").arg(entry.name) : tr("Installing %1…").arg(entry.name));
+    setStatus((opening ? tr("Starting %1…") : removing ? tr("Removing %1…") : tr("Installing %1…")).arg(entry.name));
 
     m_configuringRemote = entry.source == QStringLiteral("flatpak") && !m_removing && !m_updating;
     startPackageOperation();
@@ -306,11 +321,19 @@ void StoreModel::startPackageOperation()
 {
     m_phaseOutput.clear();
     const Entry &entry = m_entries.at(m_activeSourceRow);
-    if (!m_configuringRemote) m_phaseText = m_removing ? tr("Kaldırılıyor") : tr("İndirme ve kurulum hazırlanıyor");
+    if (!m_configuringRemote) m_phaseText = m_opening ? tr("Servis başlatılıyor") : m_removing ? tr("Kaldırılıyor") : tr("İndirme ve kurulum hazırlanıyor");
     m_progress=-1; emit operationOutputChanged();
     QString program;
     QStringList arguments;
-    if (entry.source == QStringLiteral("flatpak")) {
+    if (entry.source == "container") {
+        if (QStandardPaths::findExecutable("podman").isEmpty()) {
+            m_activeSourceRow = -1;
+            setError(tr("Uptime Kuma için Podman gerekli. PiOS Mağaza paketini güncelle."));
+            return;
+        }
+        program = QStandardPaths::findExecutable("python3");
+        arguments = {serviceHelper(), m_opening ? "open" : m_removing ? "remove" : "install", entry.identifier};
+    } else if (entry.source == QStringLiteral("flatpak")) {
         program = QStandardPaths::findExecutable(QStringLiteral("flatpak"));
         if (m_configuringRemote) {
             arguments = {QStringLiteral("remote-add"), QStringLiteral("--user"),
@@ -378,12 +401,17 @@ void StoreModel::finishOperation(int exitCode, QProcess::ExitStatus status)
             : tr("The package operation failed.")) : output);
     } else if (sourceRow >= 0 && sourceRow < m_entries.size()) {
         m_phaseText=tr("Kurulum doğrulanıyor"); m_progress=-1; emit operationOutputChanged();
-        m_entries[sourceRow].installed = queryInstalled(m_entries.at(sourceRow));
+        auto &entry = m_entries[sourceRow];
+        entry.installed = entry.source == "container" ? !m_removing : queryInstalled(entry);
         const bool verified = m_removing ? !m_entries.at(sourceRow).installed : m_entries.at(sourceRow).installed;
         if (!verified) setError(tr("The package service finished, but the installed state could not be verified. Refresh and inspect the operation details before retrying."));
         else { m_entries[sourceRow].updateAvailable = false; m_lastIdentifier.clear(); m_progress=100; m_phaseText=tr("Tamamlandı"); }
         emit updatesChanged();
-        if (verified) setStatus(m_updating ? tr("Application updated.") : m_removing ? tr("Application removed.") : tr("Application installed."));
+        if (verified && m_opening) {
+            if (!QDesktopServices::openUrl(QUrl(QStringLiteral("http://127.0.0.1:3001/"))))
+                setError(tr("Uptime Kuma'nın yerel adresi tarayıcıda açılamadı."));
+            else setStatus(tr("Uptime Kuma çalışıyor."));
+        } else if (verified) setStatus(m_updating ? tr("Application updated.") : m_removing ? tr("Application removed.") : tr("Application installed."));
     }
     m_activeSourceRow = -1;
     m_configuringRemote = false;
@@ -480,6 +508,11 @@ bool StoreModel::openApplication(int sourceRow)
         return opened;
     }
     if (!entry.installed) return false;
+    if (entry.source == "container") {
+        if (busy()) return false;
+        beginOperation(sourceRow, false, false, true);
+        return m_activeSourceRow >= 0;
+    }
     m_lastIdentifier.clear();
     bool opened = false;
     if (entry.source == QStringLiteral("flatpak"))
@@ -505,7 +538,7 @@ void StoreModel::retry()
 {
     if (busy() || !canRetry()) return;
     for (int i = 0; i < m_entries.size(); ++i) if (m_entries.at(i).identifier == m_lastIdentifier) {
-        m_activeSourceRow = i; m_removing = m_lastRemoving; m_updating = m_lastUpdating;
+        m_activeSourceRow = i; m_removing = m_lastRemoving; m_updating = m_lastUpdating; m_opening = m_lastOpening;
         m_progress = -1; m_operationOutput.clear(); emit operationOutputChanged();
         setError({}); setStatus(tr("Retrying %1…").arg(m_entries.at(i).name));
         m_configuringRemote = m_entries.at(i).source == QStringLiteral("flatpak") && !m_removing && !m_updating;
@@ -547,7 +580,7 @@ QVariantMap StoreModel::selectedApp() const
     result.insert(QStringLiteral("compatible"),compatible(entry));
     result.insert(QStringLiteral("installed"),entry.installed);
     result.insert(QStringLiteral("updateAvailable"),entry.updateAvailable);
-    result.insert(QStringLiteral("launchable"),entry.installed && (entry.source==QStringLiteral("flatpak") || !entry.desktopId.isEmpty()));
+    result.insert(QStringLiteral("launchable"),entry.installed && (entry.source == "container" || entry.source == "flatpak" || !entry.desktopId.isEmpty()));
     result.insert(QStringLiteral("entryBusy"),busy() && row==m_activeSourceRow);
     return result;
 }
@@ -580,6 +613,13 @@ void StoreModel::installSelected()
 {
     const int row=selectedSourceRow();
     if(row>=0 && !m_entries.at(row).installed) beginOperation(row,false);
+}
+
+bool StoreModel::isInstalled(const QString &identifier) const
+{
+    return std::any_of(m_entries.cbegin(), m_entries.cend(), [&identifier](const Entry &entry) {
+        return entry.identifier == identifier && entry.installed;
+    });
 }
 
 void StoreModel::removeSelected() { const int row=selectedSourceRow(); if(row>=0 && m_entries.at(row).installed) beginOperation(row,true); }

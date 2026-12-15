@@ -6,10 +6,10 @@
       "summary": "Web sitelerini ve ev sunucularını izle.",
       "category": "Services",
       "icon": "utilities-system-monitor",
-      "source": "guide",
-      "id": "io.uptimekuma.guide",
+      "source": "container",
+      "id": "io.uptimekuma",
       "description": "Kendi sunucunda çalışan izleme aracı. HTTP, TCP ve DNS denetimleri oluşturabilir, bildirim ve durum sayfaları ayarlayabilirsin.",
-      "features": ["Servis ve ağ denetimleri", "Durum sayfaları", "Bildirim kuralları"],
+      "features": ["Yerel Podman kurulumu", "Kalıcı veriler", "Durum sayfaları ve bildirimler"],
       "website": "https://github.com/louislam/uptime-kuma/wiki/%F0%9F%94%A7-How-to-Install"
     },
     {

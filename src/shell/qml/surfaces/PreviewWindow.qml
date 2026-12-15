@@ -178,7 +178,8 @@ Window {
         }
         PanelFlyout {
             kind: root.visible ? Controller.panelFlyout : ""
-            anchors.right: parent.right; anchors.rightMargin: 16
+            x: kind === "task" ? Math.max(8, Math.min(stage.width - width - 8,
+                (Controller.panelTask.anchor ?? 0.5) * stage.width - width / 2)) : stage.width - width - 16
             y: Controller.panelPosition === "bottom" ? stage.height - Theme.panelHeight - height - 8 : Theme.panelHeight + 8
             visible: kind.length > 0
             z: 15

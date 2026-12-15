@@ -10,10 +10,11 @@ GlassPanel {
     readonly property bool dark: Controller.darkTheme
     readonly property color ink: Theme.text(dark)
     readonly property color muted: Theme.muted(dark)
-    implicitWidth: 340
-    implicitHeight: content.implicitHeight + 32
+    readonly property int padding: kind === "task" ? 8 : 14
+    implicitWidth: kind === "task" ? 218 : kind === "wifi" || kind === "bluetooth" ? 294 : 340
+    implicitHeight: content.implicitHeight + 2 * padding
     raised: true
-    radius: 16
+    radius: kind === "task" ? 9 : 13
 
     function settings(page) {
         Controller.closePanelFlyout()
@@ -32,15 +33,49 @@ GlassPanel {
         palette.buttonText: root.ink
         palette.highlight: Theme.accentStrong
     }
+    component CompactSwitch: Switch {
+        id: control
+        Layout.fillWidth: true
+        implicitHeight: 28
+        leftPadding: 4; rightPadding: 42
+        indicator: Rectangle {
+            x: control.width - 35; y: (control.height - height) / 2
+            width: 32; height: 16; radius: 8
+            color: control.checked ? Theme.accentStrong : (root.dark ? "#45464d" : "#c6c8d2")
+            opacity: control.enabled ? 1 : 0.45
+            Rectangle { width: 12; height: 12; radius: 6; y: 2; x: control.checked ? 18 : 2; color: "#ffffff" }
+        }
+        contentItem: PanelText {
+            text: control.text
+            verticalAlignment: Text.AlignVCenter
+            opacity: control.enabled ? 1 : 0.55
+        }
+    }
+    component TaskAction: ItemDelegate {
+        id: action
+        property string glyph
+        Layout.fillWidth: true
+        implicitHeight: 29; padding: 6
+        background: Rectangle {
+            radius: 5
+            color: action.highlighted || action.hovered || action.visualFocus ? Qt.alpha(Theme.accent, 0.19) : "transparent"
+        }
+        contentItem: RowLayout {
+            spacing: 8
+            SystemIcon { Layout.preferredWidth: 14; Layout.preferredHeight: 14; name: action.glyph; color: root.ink }
+            PanelText { Layout.fillWidth: true; text: action.text; elide: Text.ElideRight; font.pixelSize: 11 }
+        }
+    }
 
     ColumnLayout {
         id: content
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
-        anchors.margins: 16
-        spacing: 12
+        anchors.margins: root.padding
+        spacing: root.kind === "task" ? 4 : 9
 
         RowLayout {
             Layout.fillWidth: true
+            visible: root.kind !== "task"
             PanelText {
                 Layout.fillWidth: true
                 text: root.kind === "wifi" ? qsTr("Wi-Fi") : root.kind === "bluetooth" ? qsTr("Bluetooth") : root.kind === "task" ? Controller.panelTask.name || "" : root.kind === "tray" ? qsTr("Sistem tepsisi") : root.kind === "workspaces" ? qsTr("Çalışma alanları") : qsTr("Date and time")
@@ -86,17 +121,23 @@ GlassPanel {
         id: taskMenu
         ColumnLayout {
             readonly property var task: Controller.panelTask
-            PanelButton {
-                Layout.fillWidth: true; visible: !!parent.task.desktopId
+            spacing: 2
+            PanelText {
+                Layout.fillWidth: true; Layout.leftMargin: 7
+                text: parent.task.name || ""; elide: Text.ElideRight
+                font.pixelSize: 10; color: root.muted
+            }
+            TaskAction {
+                visible: !!parent.task.desktopId; glyph: "pin"
                 text: Controller.panelPins.includes(parent.task.desktopId) ? qsTr("Görev çubuğundan kaldır") : qsTr("Görev çubuğuna sabitle")
                 onClicked: { Controller.togglePanelPin(parent.task.desktopId); Controller.closePanelFlyout() }
             }
-            PanelButton {
-                Layout.fillWidth: true; visible: !!parent.task.id; text: qsTr("Pencereyi kapat")
+            TaskAction {
+                visible: !!parent.task.id; text: qsTr("Pencereyi kapat"); glyph: "close"
                 onClicked: { LayerShell.closeWindow(parent.task.id); Controller.closePanelFlyout() }
             }
-            PanelButton {
-                Layout.fillWidth: true; visible: !!parent.task.id && !!parent.task.process; text: qsTr("Görevi sonlandır…")
+            TaskAction {
+                visible: !!parent.task.id && !!parent.task.process; text: qsTr("Görevi sonlandır…"); glyph: "activity"
                 onClicked: { Controller.inspectTask(parent.task.process); Controller.closePanelFlyout() }
             }
         }
@@ -108,17 +149,15 @@ GlassPanel {
             id: wifiMenu
             property string joining: ""
             spacing: 8
-            Component.onCompleted: SettingsData.refreshNetwork(Controller.wifiEnabled)
+            Component.onCompleted: SettingsData.refreshNetwork()
             Connections {
                 target: Controller
-                function onConnectivityChanged() { SettingsData.refreshNetwork(Controller.wifiEnabled) }
+                function onConnectivityChanged() { SettingsData.refreshNetwork() }
             }
-            Switch {
+            CompactSwitch {
                 text: qsTr("Wi-Fi")
                 checked: Controller.wifiEnabled
                 enabled: Controller.wifiAvailable
-                palette.windowText: root.ink
-                palette.highlight: Theme.accentStrong
                 onToggled: {
                     wifiMenu.joining = ""
                     password.clear()
@@ -135,7 +174,7 @@ GlassPanel {
             }
             ListView {
                 Layout.fillWidth: true
-                Layout.preferredHeight: visible ? Math.min(count, 4) * 38 : 0
+                Layout.preferredHeight: visible ? Math.min(count, 4) * 32 : 0
                 visible: Controller.wifiAvailable && Controller.wifiEnabled && count > 0
                 clip: true
                 model: SettingsData.networks
@@ -144,7 +183,7 @@ GlassPanel {
                     id: network
                     required property var modelData
                     width: ListView.view.width - 8
-                    height: 38
+                    height: 32
                     text: modelData.ssid
                     enabled: !SettingsData.networkBusy && !SettingsData.actionBusy
                     onClicked: {
@@ -159,8 +198,14 @@ GlassPanel {
                     }
                     background: Rectangle { radius: 7; color: parent.hovered ? Qt.alpha(Theme.accent, .16) : "transparent" }
                     contentItem: RowLayout {
+                        spacing: 8
+                        SystemIcon {
+                            Layout.preferredWidth: 16; Layout.preferredHeight: 16
+                            name: "wifi-panel"; color: network.modelData.connected ? Theme.accent : root.muted
+                            wifiBars: network.modelData.signal >= 70 ? 3 : network.modelData.signal >= 45 ? 2 : 1
+                        }
                         PanelText { Layout.fillWidth: true; text: network.modelData.ssid; elide: Text.ElideRight }
-                        PanelText { text: network.modelData.connected ? qsTr("Connected") : network.modelData.signal + "%"; color: root.muted; font.pixelSize: 11 }
+                        PanelText { visible: network.modelData.connected; text: "✓"; Accessible.name: qsTr("Connected"); color: Theme.accent }
                     }
                 }
             }
@@ -205,12 +250,10 @@ GlassPanel {
     Component {
         id: bluetooth
         ColumnLayout {
-            Switch {
+            CompactSwitch {
                 text: qsTr("Bluetooth")
                 checked: Controller.bluetoothEnabled
                 enabled: Controller.bluetoothAvailable
-                palette.windowText: root.ink
-                palette.highlight: Theme.accentStrong
                 onToggled: Controller.toggleBluetooth()
             }
             PanelText {

@@ -1,5 +1,6 @@
 usr/bin/fidan-store
 usr/libexec/fidan/store-transaction
+usr/libexec/fidan/store-service
 usr/share/fidan/store/catalog.json
 usr/share/fidan/store/catalog.d
 usr/share/applications/org.fidan.Store.desktop

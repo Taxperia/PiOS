@@ -167,11 +167,19 @@ void SettingsData::queryConnection() {
     if (m_connectionDevice.isEmpty()) { emit networkChanged(); return; }
     networkStart("details", {"-t", "device", "show", m_connectionDevice});
 }
+void SettingsData::queryWifiNetworks(bool rescan) {
+    networkStart(rescan ? "rescan" : "scan", {"-t", "-f", "IN-USE,SSID,SIGNAL,FREQ,SECURITY,RATE",
+                 "device", "wifi", "list", "ifname", m_wifiDevice, "--rescan", rescan ? "yes" : "no"});
+}
 void SettingsData::networkFinished(int code, QProcess::ExitStatus status) {
     m_networkTimeout.stop(); const auto phase = m_phase;
     const auto output = QString::fromUtf8(m_network.readAllStandardOutput());
     const auto error = QString::fromUtf8(m_network.readAllStandardError()).trimmed();
     if (code || status != QProcess::NormalExit) {
+        if (phase == "permissions" || phase == "rescan") {
+            queryWifiNetworks(false);
+            return;
+        }
         m_networkError = error.isEmpty() ? tr("The network operation failed.") : error;
         emit networkChanged(); return;
     }
@@ -181,9 +189,14 @@ void SettingsData::networkFinished(int code, QProcess::ExitStatus status) {
             if (f[1] == "wifi" && m_wifiDevice.isEmpty()) m_wifiDevice = f[0];
             if (f[2].startsWith("connected") && (f[1] == "wifi" || (m_connectionDevice.isEmpty() && f[1] == "ethernet"))) m_connectionDevice = f[0];
         }
-        if (!m_wifiDevice.isEmpty()) networkStart("scan", {"-t", "-f", "IN-USE,SSID,SIGNAL,FREQ,SECURITY,RATE", "device", "wifi", "list", "ifname", m_wifiDevice, "--rescan", m_rescan ? "yes" : "no"});
-        else queryConnection();
-    } else if (phase == "scan") {
+        if (m_wifiDevice.isEmpty()) queryConnection();
+        else if (m_rescan) networkStart("permissions", {"-t", "-f", "PERMISSION,VALUE", "general", "permissions"});
+        else queryWifiNetworks(false);
+    } else if (phase == "permissions") {
+        // NetworkManager may request admin authentication even without nmcli --ask.
+        const auto permissions = output.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        queryWifiNetworks(permissions.contains(QStringLiteral("org.freedesktop.NetworkManager.wifi.scan:yes")));
+    } else if (phase == "scan" || phase == "rescan") {
         QSet<QString> seen;
         for (const auto &line : output.split('\n',Qt::SkipEmptyParts)) {
             const auto f = splitFields(line); if (f.size() < 6 || f[1].isEmpty() || seen.contains(f[1])) continue;

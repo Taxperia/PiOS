@@ -55,6 +55,7 @@ private:
     void networkStart(const QString &phase, const QStringList &args);
     void networkFinished(int code, QProcess::ExitStatus status);
     void queryConnection();
+    void queryWifiNetworks(bool rescan);
     bool m_mock = false, m_rescan = false;
     DesktopSettings *m_desktop=nullptr;
     QVariantMap m_info, m_connection;

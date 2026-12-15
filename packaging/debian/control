@@ -124,6 +124,9 @@ Depends:
  ${misc:Depends},
  ${shlibs:Depends},
  flatpak,
+ podman,
+ uidmap,
+ slirp4netns,
  apt,
  pkexec,
  polkitd,
@@ -135,8 +138,8 @@ Depends:
  qml6-module-qtquick-dialogs,
  qml6-module-qtquick-layouts
 Description: Project Fidan application store
- Installs and removes curated Flatpak and Debian applications using native
- package services and PolicyKit authorization.
+ Installs curated Flatpak and Debian applications and manages selected
+ services in rootless Podman containers.
 
 Package: fidan-task-manager
 Architecture: any
